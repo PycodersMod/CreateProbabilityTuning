@@ -102,7 +102,7 @@ public final class ProbabilityTuningGameTests {
                     .orElseThrow(() -> new IllegalStateException("Andesite casing manual recipe not found"));
             CreateHook.active().replaceIndex(new RecipeIndex(Map.of(recipeId,
                     new RecipeContext(recipeId, recipe,
-                            new RecipeRule(true, 0.0, RecipeRule.Mode.CONTINUOUS, List.of(), "exp(n)/150")))));
+                            new RecipeRule(true, new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(), "exp(n)/150"), new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), 0)))));
             var pos = helper.absolutePos(new BlockPos(2, 1, 2));
             helper.getLevel().setBlock(pos, Blocks.STRIPPED_OAK_LOG.defaultBlockState(), 3);
             Player player = helper.makeMockPlayer(GameType.SURVIVAL);
@@ -136,7 +136,7 @@ public final class ProbabilityTuningGameTests {
         var recipeManager = helper.getLevel().getRecipeManager();
         var existing = "create:mixing/brass_ingot";
         var missing = "create:mixing/definitely_missing_for_game_test";
-        var rule = new RecipeRule(true, 0.5, RecipeRule.Mode.DISCRETE, List.of(0.0), "");
+        var rule = new RecipeRule(true, new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.5, List.of(0.0), ""), new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), 0);
         var scanner = new RecipeScanner();
         var first = scanner.scan(recipeManager, new ModConfig(Map.of(existing, rule, missing, rule), List.of()));
         var existingId = net.minecraft.resources.ResourceLocation.parse(existing);
@@ -176,7 +176,7 @@ public final class ProbabilityTuningGameTests {
                     .value();
             var recipeId = net.minecraft.resources.ResourceLocation.parse("create:mixing/brass_ingot");
             CreateHook.active().replaceIndex(new RecipeIndex(Map.of(recipeId, new RecipeContext(recipeId, recipe,
-                    new RecipeRule(true, 0.0, RecipeRule.Mode.DISCRETE, List.of(0.0), "")) )));
+                    new RecipeRule(true, new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), 0)) )));
             if (!insertIngredients(basin, recipe)) {
                 helper.fail("Could not insert first ingredient set into Basin input inventory");
                 return;
@@ -186,7 +186,7 @@ public final class ProbabilityTuningGameTests {
                 return;
             }
             var decision = CreateHook.active().lastDecision();
-            if (decision == null || decision.status() != com.pycoder.createprobabilitytuning.recipe.ProcessingDecision.Status.FAILURE
+            if (decision == null || decision.status() != com.pycoder.createprobabilitytuning.recipe.ProcessingDecision.Status.MISS
                     || com.pycoder.createprobabilitytuning.nbt.ProcessData.readAttempts(decision.input(), recipeId) != 1) {
                 helper.fail("Expected first direct Create failure with Attempts=1, got " + decision);
                 return;
@@ -218,7 +218,7 @@ public final class ProbabilityTuningGameTests {
                             (float) finalStep / (parent.getLoops() * parent.getSequence().size())));
             var stepRecipe = parent.getSequence().get(finalStep % parent.getSequence().size()).getRecipe();
             CreateHook.active().replaceIndex(new RecipeIndex(Map.of(parentId, new RecipeContext(parentId, parent,
-                    new RecipeRule(true, 0.0, RecipeRule.Mode.DISCRETE, List.of(0.0), "")) )));
+                    new RecipeRule(true, new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), 0)) )));
             @SuppressWarnings("unchecked")
             net.minecraft.world.item.crafting.RecipeHolder<com.simibubi.create.content.processing.recipe.ProcessingRecipe<?, ?>> forced =
                 (net.minecraft.world.item.crafting.RecipeHolder<com.simibubi.create.content.processing.recipe.ProcessingRecipe<?, ?>>)
@@ -255,7 +255,7 @@ public final class ProbabilityTuningGameTests {
                         new SequencedAssemblyRecipe.SequencedAssembly(parentId, finalStep,
                                 (float) finalStep / (parent.getLoops() * parent.getSequence().size())));
                 CreateHook.active().replaceIndex(new RecipeIndex(Map.of(parentId, new RecipeContext(parentId, parent,
-                        new RecipeRule(true, 0.0, RecipeRule.Mode.DISCRETE, List.of(0.0), "")) )));
+                        new RecipeRule(true, new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), 0)) )));
                 forced = (net.minecraft.world.item.crafting.RecipeHolder<com.simibubi.create.content.processing.recipe.ProcessingRecipe<?, ?>>)
                         (net.minecraft.world.item.crafting.RecipeHolder<?>) SequencedAssemblyRecipe.getRecipe(helper.getLevel(), input,
                         (net.minecraft.world.item.crafting.RecipeType) stepRecipe.getType(),
@@ -273,7 +273,7 @@ public final class ProbabilityTuningGameTests {
                 previousFailure = outputs.getFirst();
             }
             CreateHook.active().replaceIndex(new RecipeIndex(Map.of(parentId, new RecipeContext(parentId, parent,
-                    new RecipeRule(true, 1.0, RecipeRule.Mode.DISCRETE, List.of(0.0), "")) )));
+                    new RecipeRule(true, new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(1.0, List.of(0.0), ""), new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), 0)) )));
             input = parent.getTransitionalItem().copyWithCount(1);
             input.set(AllDataComponents.SEQUENCED_ASSEMBLY,
                     new SequencedAssemblyRecipe.SequencedAssembly(parentId, finalStep,
@@ -304,7 +304,7 @@ public final class ProbabilityTuningGameTests {
                     new ProcessingOutput(Items.COPPER_INGOT, 1, 1.0f),
                     new ProcessingOutput(Items.IRON_NUGGET, 1, 0.0f));
             var success = override.evaluate(
-                    new RecipeRule(true, 1.0, RecipeRule.Mode.DISCRETE, List.of(0.0), ""),
+                    new RecipeRule(true, new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(1.0, List.of(0.0), ""), new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), 0),
                     mainAndZeroExtra, Items.GOLD_INGOT.getDefaultInstance(), RandomSource.create(1L));
             if (success.status() != com.pycoder.createprobabilitytuning.recipe.ProcessingDecision.Status.SUCCESS
                     || success.outputs().size() != 1
@@ -318,9 +318,9 @@ public final class ProbabilityTuningGameTests {
                     new ProcessingOutput(Items.COPPER_INGOT, 1, 1.0f),
                     new ProcessingOutput(Items.IRON_NUGGET, 1, 1.0f));
             var failure = override.evaluate(
-                    new RecipeRule(true, 0.0, RecipeRule.Mode.DISCRETE, List.of(0.0), ""),
+                    new RecipeRule(true, new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), 0),
                     mainAndGuaranteedExtra, Items.GOLD_INGOT.getDefaultInstance(), RandomSource.create(1L));
-            if (failure.status() != com.pycoder.createprobabilitytuning.recipe.ProcessingDecision.Status.FAILURE
+            if (failure.status() != com.pycoder.createprobabilitytuning.recipe.ProcessingDecision.Status.MISS
                     || failure.outputs().size() != 1
                     || !failure.outputs().getFirst().is(Items.GOLD_INGOT)
                     || ProcessData.readAttempts(failure.outputs().getFirst()) != 1) {
@@ -339,7 +339,7 @@ public final class ProbabilityTuningGameTests {
             var originalFallback = new ProcessingOutput(Items.IRON_INGOT, 1, 1.0f);
             var byproduct = new ProcessingOutput(Items.GOLD_NUGGET, 1, 1.0f);
             var outputs = List.of(main, originalFallback, byproduct);
-            var rule = new RecipeRule(true, 0.5, RecipeRule.Mode.DISCRETE, List.of(0.0), "");
+            var rule = new RecipeRule(true, new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.5, List.of(0.0), ""), new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), 0);
             var fallback = (java.util.function.Predicate<ItemStack>) stack -> stack.is(Items.IRON_INGOT);
             double mainChance = override.calculateWeightedChance(rule, outputs, fallback, main, 0);
             double extraChance = override.calculateWeightedChance(rule, outputs, fallback, byproduct, 0);
@@ -364,7 +364,7 @@ public final class ProbabilityTuningGameTests {
                     .value();
             ItemStack input = Items.IRON_INGOT.getDefaultInstance();
             CreateHook.active().replaceIndex(new RecipeIndex(Map.of(recipeId, new RecipeContext(recipeId, recipe,
-                    new RecipeRule(true, 0.0, RecipeRule.Mode.DISCRETE, List.of(0.0), "")) )));
+                    new RecipeRule(true, new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), 0)) )));
             CreateHook.active().replaceJeiIndex(new RecipeIndex(Map.of()));
 
             List<ItemStack> outputs = RecipeApplier.applyRecipeOn(helper.getLevel(), input, recipe, false);
@@ -386,7 +386,7 @@ public final class ProbabilityTuningGameTests {
             var recipe = helper.getLevel().getRecipeManager().byKey(recipeId).orElseThrow().value();
             ItemStack input = Items.IRON_INGOT.getDefaultInstance();
             CreateHook.active().replaceIndex(new RecipeIndex(Map.of(recipeId, new RecipeContext(recipeId, recipe,
-                    new RecipeRule(true, 0.0, RecipeRule.Mode.DISCRETE, List.of(0.0), "", 1)))));
+                    new RecipeRule(true, new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), 1)))));
 
             List<ItemStack> outputs = RecipeApplier.applyRecipeOn(helper.getLevel(), input, recipe, false);
             if (!outputs.isEmpty() || ProcessData.readAttempts(input, recipeId) != 0) {
@@ -405,7 +405,7 @@ public final class ProbabilityTuningGameTests {
             ItemStack input = Items.IRON_INGOT.getDefaultInstance();
             input.setCount(8);
             CreateHook.active().replaceIndex(new RecipeIndex(Map.of(recipeId, new RecipeContext(recipeId, recipe,
-                    new RecipeRule(true, 0.0, RecipeRule.Mode.DISCRETE, List.of(0.0), "")) )));
+                    new RecipeRule(true, new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), 0)) )));
 
             List<ItemStack> outputs = RecipeApplier.applyRecipeOn(helper.getLevel(), input, recipe, false);
             if (outputs.size() != 1 || outputs.getFirst().getCount() != 8
@@ -426,7 +426,7 @@ public final class ProbabilityTuningGameTests {
             var recipeId = net.minecraft.resources.ResourceLocation.parse("create:test_sequence_max_n");
             var pool = List.of(new ProcessingOutput(Items.IRON_INGOT, 1, 1.0f));
             for (int maxN : new int[] {1, 2, 5, 7}) {
-                var rule = new RecipeRule(true, 0.0, RecipeRule.Mode.DISCRETE, List.of(0.0), "", maxN);
+                var rule = new RecipeRule(true, new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), maxN);
                 ItemStack input = Items.IRON_INGOT.getDefaultInstance();
                 for (int attempt = 1; attempt <= maxN; attempt++) {
                     var decision = override.evaluateSequenced(recipeId, rule, pool, input,
@@ -458,7 +458,7 @@ public final class ProbabilityTuningGameTests {
                     new ProcessingOutput(Items.COPPER_INGOT, 1, 1.0f),
                     new ProcessingOutput(Items.IRON_NUGGET, 1, 1.0f));
             var decision = new RecipeOverride().evaluate(
-                    new RecipeRule(true, 0.0, RecipeRule.Mode.DISCRETE, List.of(0.0), "", 1),
+                    new RecipeRule(true, new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), 1),
                     outputs, Items.GOLD_INGOT.getDefaultInstance(), RandomSource.create(1L));
             if (decision.returnsInput() || !decision.outputs().isEmpty()) {
                 helper.fail("Terminal max_n failure must not emit an independent byproduct: " + decision);

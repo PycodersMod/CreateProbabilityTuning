@@ -2,16 +2,14 @@
   "recipes": {
     "create:precision_mechanism": {
       "enabled": true,
-      "initial": 0.05,
-      "mode": "continuous",
-      "change": "0.01 * n",
+      "success_probability": [0.05, "0.01 * n"],
+      "failure_probability": [0.10, "0.005 * n"],
       "max_n": 0
     },
     "minecraft:iron_ingot": {
       "enabled": true,
-      "initial": 0.1,
-      "mode": "discrete",
-      "change": [0.02, 0.03, 0.05],
+      "success_probability": [0.10, [0.02, 0.03, 0.05]],
+      "failure_probability": [0.02, [0.01, 0.02, 0.03]],
       "max_n": 5
     }
   }

@@ -48,7 +48,7 @@ final class CreateSequenceSupport {
                                            ProcessingDecision decision,
                                            ResourceLocation recipeId,
                                            HolderLookup.Provider registries) {
-        if (decision.status() != ProcessingDecision.Status.FAILURE
+        if (decision.status() != ProcessingDecision.Status.MISS
                 || !decision.returnsInput()
                 || decision.outputs().isEmpty()
                 || !(recipe instanceof SequencedAssemblyRecipe parent)
