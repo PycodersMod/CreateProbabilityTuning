@@ -17,6 +17,7 @@ java {
 repositories {
     mavenCentral()
     maven("https://maven.minecraftforge.net")
+    maven("https://cursemaven.com")
     maven("https://maven.createmod.net")
     maven("https://maven.blamejared.com")
     maven("https://maven.ithundxr.dev/mirror")
