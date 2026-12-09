@@ -2,7 +2,7 @@ package com.pycoder.createprobabilitytuning.client;
 
 import com.pycoder.createprobabilitytuning.network.ClientRuleSync;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.common.EventBusSubscriber;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 
