@@ -16,12 +16,32 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Restores CPT processing history to a placed block's item drop. */
-@Mixin(Block.class)
+@Mixin(value = Block.class, remap = false)
 public abstract class BlockDropProcessMixin {
-    @Redirect(
-            method = "dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;)V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/Block;getDrops(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;"))
-    private static List<ItemStack> cpt$restoreProcessData(
+    private static final String OFFICIAL_DROP_METHOD =
+            "dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;)V";
+    private static final String SRG_DROP_METHOD =
+            "m_49881_(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;)V";
+    private static final String OFFICIAL_GET_DROPS =
+            "Lnet/minecraft/world/level/block/Block;getDrops(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;";
+    private static final String SRG_GET_DROPS =
+            "Lnet/minecraft/world/level/block/Block;m_49874_(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;";
+
+    @Redirect(method = OFFICIAL_DROP_METHOD, at = @At(value = "INVOKE", target = OFFICIAL_GET_DROPS, remap = false),
+            remap = false, require = 0)
+    private static List<ItemStack> cpt$restoreOfficial(
+            BlockState state, ServerLevel level, BlockPos pos, BlockEntity blockEntity, Entity breaker, ItemStack tool) {
+        return restore(state, level, pos, blockEntity, breaker, tool);
+    }
+
+    @Redirect(method = SRG_DROP_METHOD, at = @At(value = "INVOKE", target = SRG_GET_DROPS, remap = false),
+            remap = false, require = 0)
+    private static List<ItemStack> cpt$restoreSrg(
+            BlockState state, ServerLevel level, BlockPos pos, BlockEntity blockEntity, Entity breaker, ItemStack tool) {
+        return restore(state, level, pos, blockEntity, breaker, tool);
+    }
+
+    private static List<ItemStack> restore(
             BlockState state, ServerLevel level, BlockPos pos, BlockEntity blockEntity, Entity breaker, ItemStack tool) {
         List<ItemStack> drops = new ArrayList<>(Block.getDrops(state, level, pos, blockEntity, breaker, tool));
         ItemStack stored = PlacedProcessData.get(level).get(pos, state.getBlock().asItem());
