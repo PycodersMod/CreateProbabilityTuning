@@ -1,4 +1,5 @@
 import org.gradle.api.tasks.compile.JavaCompile
+import java.util.Base64
 
 plugins {
     java
@@ -122,7 +123,7 @@ val decodeGameTestStructure = tasks.register("decodeGameTestStructure") {
         ).asFile
         output.parentFile.mkdirs()
         output.writeBytes(
-            java.util.Base64.getDecoder().decode(encodedGameTestStructure.asFile.readText().trim())
+            Base64.getDecoder().decode(encodedGameTestStructure.asFile.readText().trim())
         )
     }
 }
