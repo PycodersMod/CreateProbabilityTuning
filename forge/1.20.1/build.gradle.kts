@@ -39,7 +39,7 @@ dependencies {
     implementation("com.tterrag.registrate:Registrate:MC1.20-1.3.3")
     implementation("io.github.llamalad7:mixinextras-forge:0.4.1")
     annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
-    compileOnly("mezz.jei:jei-1.20.1-forge:$jeiVersion:api")
+    compileOnly(fg.deobf("mezz.jei:jei-1.20.1-forge-api:$jeiVersion"))
     runtimeOnly("mezz.jei:jei-1.20.1-forge:$jeiVersion")
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
     testImplementation("org.junit.jupiter:junit-jupiter")
