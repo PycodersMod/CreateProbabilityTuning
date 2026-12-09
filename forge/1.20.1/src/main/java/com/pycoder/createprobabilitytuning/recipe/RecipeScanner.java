@@ -29,15 +29,15 @@ public final class RecipeScanner {
                 continue;
             }
             recipeManager.byKey(id).ifPresentOrElse(
-                    holder -> {
-                        RecipeContext context = new RecipeContext(id, holder.value(), rule);
+                    recipe -> {
+                        RecipeContext context = new RecipeContext(id, recipe, rule);
                         index.put(id, context);
                         // Create 会从手动应用配方派生出部署器配方。
                         // 索引派生配方对象时，仍使用已配置的手动配方 ID 作为历史记录键。
-                          if (holder.value() instanceof ManualApplicationRecipe) {
+                          if (recipe instanceof ManualApplicationRecipe) {
                               ResourceLocation deployerId = id.withSuffix("_using_deployer");
                               recipeManager.byKey(deployerId).ifPresent(deployer ->
-                                      index.put(deployerId, new RecipeContext(id, deployer.value(), rule)));
+                                      index.put(deployerId, new RecipeContext(id, deployer, rule)));
                           }
                     },
                     () -> LOGGER.warn("Configured recipe {} was not found", id));
@@ -57,7 +57,7 @@ public final class RecipeScanner {
 
     private static boolean isManualApplication(RecipeManager recipeManager, ResourceLocation id) {
         return recipeManager.byKey(id)
-                .map(holder -> holder.value() instanceof ManualApplicationRecipe
+                .map(recipe -> recipe instanceof ManualApplicationRecipe
                         && recipeManager.byKey(id.withSuffix("_using_deployer")).isPresent())
                 .orElse(false);
     }
