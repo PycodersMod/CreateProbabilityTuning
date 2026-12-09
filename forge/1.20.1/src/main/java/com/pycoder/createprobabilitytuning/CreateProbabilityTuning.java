@@ -37,7 +37,6 @@ public class CreateProbabilityTuning {
         MinecraftForge.EVENT_BUS.addListener(this::onServerStarting);
         MinecraftForge.EVENT_BUS.addListener(this::onAddReloadListener);
         MinecraftForge.EVENT_BUS.addListener(PlacedProcessEvents::onPlace);
-        MinecraftForge.EVENT_BUS.addListener(PlacedProcessEvents::onDrops);
         MinecraftForge.EVENT_BUS.addListener(PlacedProcessEvents::onPiston);
         MinecraftForge.EVENT_BUS.addListener(RuleSyncNetwork::onLogin);
         RuleSyncNetwork.register();
