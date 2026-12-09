@@ -20,7 +20,7 @@ repositories {
     maven("https://cursemaven.com")
     maven("https://maven.createmod.net")
     maven("https://maven.blamejared.com")
-    maven("https://maven.ithundxr.dev/mirror")
+    maven("https://maven.ithundxr.dev/mirror") {\n        content { excludeGroup("net.minecraft") }\n    }
 }
 
 dependencies {
