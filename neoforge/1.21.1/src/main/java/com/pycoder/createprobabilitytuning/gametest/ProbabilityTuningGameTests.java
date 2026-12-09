@@ -525,4 +525,25 @@ public final class ProbabilityTuningGameTests {
         return true;
     }
 
+
+    @GameTest(template = "gametest/processing/brass_mixing", templateNamespace = CreateProbabilityTuning.MOD_ID)
+    public static void processDataPreventsStacking(GameTestHelper helper) {
+        ItemStack stack = Items.IRON_INGOT.getDefaultInstance();
+        if (!stack.isStackable()) {
+            helper.fail("A clean iron ingot should be stackable");
+            return;
+        }
+        var recipeId = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("createprobabilitytuning", "stackability_test");
+        ProcessData.withFailure(stack, recipeId);
+        if (stack.isStackable()) {
+            helper.fail("An item carrying CPT process data must not be stackable");
+            return;
+        }
+        ProcessData.clear(stack, recipeId);
+        if (!stack.isStackable()) {
+            helper.fail("Clearing CPT process data should restore normal stackability");
+            return;
+        }
+        helper.succeed();
+    }
 }

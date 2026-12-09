@@ -11,7 +11,8 @@
     "DeployerApplicationRecipeMixin",
     "RecipeApplierMixin",
     "SequencedAssemblyRecipeMixin",
-    "BlockDropProcessMixin"
+    "BlockDropProcessMixin",
+    "ProcessDataStackabilityMixin"
   ],
   "client": [
     "CreateRecipeCategoryMixin",
