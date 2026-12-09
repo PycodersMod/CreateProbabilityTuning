@@ -1,9 +1,20 @@
 import org.gradle.api.tasks.compile.JavaCompile
 
+buildscript {
+    repositories {
+        maven("https://repo.spongepowered.org/repository/maven-public/")
+    }
+    dependencies {
+        classpath("org.spongepowered:mixingradle:0.7-SNAPSHOT")
+    }
+}
+
 plugins {
     java
     id("net.minecraftforge.gradle") version "6.0.54"
 }
+
+apply(plugin = "org.spongepowered.mixin")
 
 group = providers.gradleProperty("mod_group_id").get()
 version = providers.gradleProperty("mod_version").get()
@@ -83,10 +94,15 @@ tasks.test {
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
 }
+
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.release.set(17)
-    options.compilerArgs.add("-AoutRefMapFile=${file("build/resources/main/createprobabilitytuning.refmap.json").absolutePath}")
+}
+
+configure<org.spongepowered.asm.gradle.plugins.MixinExtension> {
+    add(sourceSets.main.get(), "createprobabilitytuning.refmap.json")
+    config("createprobabilitytuning.mixins.json")
 }
 
 val resourceProperties = mapOf(
@@ -103,5 +119,3 @@ tasks.processResources {
     inputs.properties(resourceProperties)
     filesMatching(listOf("META-INF/mods.toml", "pack.mcmeta")) { expand(resourceProperties) }
 }
-
-tasks.withType<Jar>().configureEach { manifest.attributes["MixinConfigs"] = "createprobabilitytuning.mixins.json" }
