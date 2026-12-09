@@ -105,3 +105,30 @@ tasks.processResources {
 }
 
 tasks.withType<Jar>().configureEach { manifest.attributes["MixinConfigs"] = "createprobabilitytuning.mixins.json" }
+
+
+val encodedGameTestStructure = layout.projectDirectory.file(
+    "src/main/resources/gametest/brass_mixing.nbt.base64"
+)
+val generatedGameTestResources = layout.buildDirectory.dir("generated/gameTestResources")
+val decodeGameTestStructure = tasks.register("decodeGameTestStructure") {
+    inputs.file(encodedGameTestStructure)
+    outputs.file(generatedGameTestResources.map {
+        it.file("data/createprobabilitytuning/structures/gametest/processing/brass_mixing.nbt")
+    })
+    doLast {
+        val output = generatedGameTestResources.get().file(
+            "data/createprobabilitytuning/structures/gametest/processing/brass_mixing.nbt"
+        ).asFile
+        output.parentFile.mkdirs()
+        output.writeBytes(
+            java.util.Base64.getDecoder().decode(encodedGameTestStructure.asFile.readText().trim())
+        )
+    }
+}
+sourceSets.main {
+    resources.srcDir(generatedGameTestResources)
+}
+tasks.processResources {
+    dependsOn(decodeGameTestStructure)
+}
