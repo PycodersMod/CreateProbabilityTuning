@@ -28,7 +28,7 @@ import java.util.List;
  * Create 将此路径分为两个阶段：transformBlock 放置主要方块，随后 rollResults 掉落额外输出。
  * 在第一阶段作出判定，并在第二阶段使用该结果，避免失败操作留下变换后的方块或重复抽取概率。
  */
-@Mixin(ManualApplicationRecipe.class)
+@Mixin(value = ManualApplicationRecipe.class, remap = false)
 public abstract class ManualApplicationRecipeMixin {
     @Unique
     private static final ThreadLocal<Invocation> CPT$INVOCATION = new ThreadLocal<>();
