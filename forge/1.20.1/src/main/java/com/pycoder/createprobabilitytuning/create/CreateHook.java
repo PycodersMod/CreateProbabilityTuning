@@ -9,7 +9,7 @@ import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
 import com.simibubi.create.content.processing.basin.BasinBlockEntity;
 import com.simibubi.create.content.processing.sequenced.SequencedAssemblyRecipe;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
+import java.util.Random;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.Level;
@@ -38,7 +38,7 @@ public final class CreateHook {
     }
 
     public ProcessingDecision handleFinalProcessing(ResourceLocation recipeId, ItemStack input,
-                                                     List<ProcessingOutput> outputs, RandomSource random) {
+                                                     List<ProcessingOutput> outputs, Random random) {
         return index.find(recipeId)
                 .map(context -> evaluate(context, outputs, input, random))
                 .orElseGet(() -> new ProcessingDecision(ProcessingDecision.Status.DISABLED, input, List.of()));
@@ -46,7 +46,7 @@ public final class CreateHook {
 
     /** 处理 Create 的直接加工路径；此路径只能取得配方对象。 */
     public ProcessingDecision handleFinalProcessing(Recipe<?> recipe, ItemStack input,
-                                                     List<ProcessingOutput> outputs, RandomSource random) {
+                                                     List<ProcessingOutput> outputs, Random random) {
         ProcessingDecision decision = contextForFinalProcessing(recipe, input)
             .map(context -> CreateSequenceSupport.restoreInput(context.recipe(), input,
                     evaluate(context, outputs, input, random)))
@@ -56,7 +56,7 @@ public final class CreateHook {
     }
 
     public ProcessingDecision handleFinalProcessing(Level level, Recipe<?> recipe, ItemStack input,
-                                                     List<ProcessingOutput> outputs, RandomSource random) {
+                                                     List<ProcessingOutput> outputs, Random random) {
         if (CreateSequenceSupport.isConfiguredStep(index, recipe)
                 && !SequencedAssemblyData.has(input)) {
             CreateSequenceSupport.captureOrigin(index, recipe, input, level.registryAccess());
@@ -73,7 +73,7 @@ public final class CreateHook {
     public Optional<ItemStack> handleSequencedFinalOutput(ResourceLocation recipeId,
                                                           SequencedAssemblyRecipe recipe,
                                                           ItemStack input,
-                                                          RandomSource random) {
+                                                          Random random) {
         Optional<RecipeContext> context = index.find(recipeId);
         if (context.isEmpty()) {
             return Optional.empty();
@@ -98,13 +98,13 @@ public final class CreateHook {
      */
     public Optional<ItemStack> handleSequencedFinalOutput(ResourceLocation recipeId,
                                                            ItemStack input,
-                                                           RandomSource random) {
+                                                           Random random) {
         return handleSequencedFinalOutput(recipeId, input, random, null);
     }
 
     public Optional<ItemStack> handleSequencedFinalOutput(ResourceLocation recipeId,
                                                            ItemStack input,
-                                                           RandomSource random,
+                                                           Random random,
                                                            net.minecraft.core.RegistryAccess registries) {
         return index.find(recipeId)
                 .filter(context -> context.recipe() instanceof SequencedAssemblyRecipe)
@@ -116,7 +116,7 @@ public final class CreateHook {
     private Optional<ItemStack> handleSequencedFinalOutput(ResourceLocation recipeId,
                                                            SequencedAssemblyRecipe recipe,
                                                            ItemStack input,
-                                                           RandomSource random,
+                                                           Random random,
                                                            net.minecraft.core.RegistryAccess registries) {
         Optional<RecipeContext> context = index.find(recipeId);
         if (context.isEmpty()) return Optional.empty();
@@ -232,7 +232,7 @@ public final class CreateHook {
     }
 
     private ProcessingDecision evaluate(RecipeContext context, List<ProcessingOutput> outputs,
-                                        ItemStack input, RandomSource random) {
+                                        ItemStack input, Random random) {
         return override.evaluate(context.recipeId(), context.rule(), outputs, input, random,
                 context.recipe() instanceof ProcessingRecipe<?> processing
                         ? ingredientFallback(processing)
