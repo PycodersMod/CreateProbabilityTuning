@@ -95,7 +95,7 @@ public final class ProbabilityTuningGameTests {
             var recipeId = new net.minecraft.resources.ResourceLocation(
                     "create:item_application/andesite_casing_from_log");
             var recipe = helper.getLevel().getRecipeManager().byKey(recipeId)
-                    .map(recipe -> recipe)
+                    .map(foundRecipe -> foundRecipe)
                     .filter(ManualApplicationRecipe.class::isInstance)
                     .map(ManualApplicationRecipe.class::cast)
                     .orElseThrow(() -> new IllegalStateException("Andesite casing manual recipe not found"));
@@ -217,7 +217,7 @@ public final class ProbabilityTuningGameTests {
             CreateHook.active().replaceIndex(new RecipeIndex(Map.of(parentId, new RecipeContext(parentId, parent,
                     new RecipeRule(true, 0.0, RecipeRule.LegacyMode.DISCRETE, List.of(0.0), "")) )));
             com.simibubi.create.content.processing.recipe.ProcessingRecipe<?> forced =
-                    SequencedAssemblyRecipe.getRecipe(helper.getLevel(), input,
+                    (com.simibubi.create.content.processing.recipe.ProcessingRecipe<?>) SequencedAssemblyRecipe.getRecipe(helper.getLevel(), input,
                             (net.minecraft.world.item.crafting.RecipeType) stepRecipe.getType(),
                             (Class) com.simibubi.create.content.processing.recipe.ProcessingRecipe.class).orElse(null);
             if (forced == null) {
@@ -249,7 +249,7 @@ public final class ProbabilityTuningGameTests {
                     (float) finalStep / (parent.getLoops() * parent.getSequence().size()));
                 CreateHook.active().replaceIndex(new RecipeIndex(Map.of(parentId, new RecipeContext(parentId, parent,
                         new RecipeRule(true, 0.0, RecipeRule.LegacyMode.DISCRETE, List.of(0.0), "")) )));
-                forced = SequencedAssemblyRecipe.getRecipe(helper.getLevel(), input,
+                forced = (com.simibubi.create.content.processing.recipe.ProcessingRecipe<?>) SequencedAssemblyRecipe.getRecipe(helper.getLevel(), input,
                         (net.minecraft.world.item.crafting.RecipeType) stepRecipe.getType(),
                         (Class) com.simibubi.create.content.processing.recipe.ProcessingRecipe.class).orElse(null);
                 if (forced == null) {
@@ -269,7 +269,7 @@ public final class ProbabilityTuningGameTests {
             input = parent.getTransitionalItem().copyWithCount(1);
             com.pycoder.createprobabilitytuning.create.SequencedAssemblyData.set(input, parentId, finalStep,
                     (float) finalStep / (parent.getLoops() * parent.getSequence().size()));
-            forced = SequencedAssemblyRecipe.getRecipe(helper.getLevel(), input,
+            forced = (com.simibubi.create.content.processing.recipe.ProcessingRecipe<?>) SequencedAssemblyRecipe.getRecipe(helper.getLevel(), input,
                     (net.minecraft.world.item.crafting.RecipeType) stepRecipe.getType(),
                     (Class) com.simibubi.create.content.processing.recipe.ProcessingRecipe.class).orElse(null);
             if (forced == null) {
