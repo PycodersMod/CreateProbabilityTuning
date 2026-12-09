@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
 
-@Mixin(BasinRecipe.class)
+@Mixin(value = BasinRecipe.class, remap = false)
 public abstract class BasinRecipeMixin {
     @Unique
     private static final ThreadLocal<Invocation> CPT$INVOCATION = new ThreadLocal<>();
