@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(ManualApplicationRecipe.class)
+@Mixin(value = ManualApplicationRecipe.class, remap = false)
 public abstract class ManualApplicationOriginMixin {
     @Inject(method = "asDeploying(Lnet/minecraft/world/item/crafting/Recipe;)Lcom/simibubi/create/content/kinetics/deployer/DeployerApplicationRecipe;", at = @At("RETURN"))
     private static void cpt$setExplicitOrigin(Recipe<?> source, CallbackInfoReturnable<DeployerApplicationRecipe> callback) {
