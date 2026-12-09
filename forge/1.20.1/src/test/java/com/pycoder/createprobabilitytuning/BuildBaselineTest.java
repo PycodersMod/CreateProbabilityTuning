@@ -13,6 +13,7 @@ class BuildBaselineTest {
 
     @Test
     void createApiIsAvailableOnTestClasspath() throws ClassNotFoundException {
-        assertNotNull(Class.forName("com.simibubi.create.Create"));
+            assertNotNull(Class.forName("com.simibubi.create.Create", false,
+                    Thread.currentThread().getContextClassLoader()));
     }
 }
