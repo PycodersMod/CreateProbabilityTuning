@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** 在所有加工类别中复用 Create 自带的概率槽位纹理。 */
-@Mixin(CreateRecipeCategory.class)
+@Mixin(value = CreateRecipeCategory.class, remap = false)
 public abstract class CreateRecipeCategoryMixin {
     /** @reason 将已配置的概率应用到 Create 现有的 JEI 概率槽位。 */
     @Inject(method = "getRenderedSlot(Lcom/simibubi/create/content/processing/recipe/ProcessingOutput;)Lmezz/jei/api/gui/drawable/IDrawable;",
