@@ -40,12 +40,8 @@ public final class PlacedProcessData extends SavedData {
         return data;
     }
 
-    public static SavedData.Factory<PlacedProcessData> factory() {
-        return new SavedData.Factory<>(PlacedProcessData::new, PlacedProcessData::load, null);
-    }
-
     public static PlacedProcessData get(net.minecraft.server.level.ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(factory(), DATA_ID);
+        return level.getDataStorage().computeIfAbsent(PlacedProcessData::load, PlacedProcessData::new, DATA_ID);
     }
 
     public ItemStack get(BlockPos pos, Item expectedItem) {
