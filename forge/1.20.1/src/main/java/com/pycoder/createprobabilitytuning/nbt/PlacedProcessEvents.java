@@ -2,10 +2,8 @@ package com.pycoder.createprobabilitytuning.nbt;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.level.BlockDropsEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.PistonEvent;
 import net.minecraft.core.BlockPos;
@@ -29,31 +27,6 @@ public final class PlacedProcessEvents {
         if (!placed.isEmpty() && ProcessData.hasAttempts(placed)) {
             data.put(event.getPos(), placed);
         }
-    }
-
-    public static void onDrops(BlockDropsEvent event) {
-        ServerLevel level = event.getLevel();
-        ItemStack stored = PlacedProcessData.get(level).get(event.getPos(), event.getState().getBlock().asItem());
-        if (stored.isEmpty()) {
-            return;
-        }
-
-        boolean replaced = false;
-        for (ItemEntity drop : event.getDrops()) {
-            ItemStack current = drop.getItem();
-            if (!replaced && current.getItem() == stored.getItem()) {
-                drop.setItem(stored.copyWithCount(Math.max(1, current.getCount())));
-                replaced = true;
-            }
-        }
-        if (!replaced) {
-            event.getDrops().add(new ItemEntity(level,
-                    event.getPos().getX() + 0.5D,
-                    event.getPos().getY() + 0.5D,
-                    event.getPos().getZ() + 0.5D,
-                    stored));
-        }
-        PlacedProcessData.get(level).remove(event.getPos());
     }
 
     public static void onPiston(PistonEvent.Pre event) {
