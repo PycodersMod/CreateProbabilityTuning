@@ -29,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.Direction;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraft.world.item.Items;
-import net.minecraft.util.RandomSource;
+import java.util.Random;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import com.simibubi.create.content.kinetics.deployer.ManualApplicationRecipe;
@@ -95,7 +95,7 @@ public final class ProbabilityTuningGameTests {
             var recipeId = new net.minecraft.resources.ResourceLocation(
                     "create:item_application/andesite_casing_from_log");
             var recipe = helper.getLevel().getRecipeManager().byKey(recipeId)
-                    .map(holder -> holder.value())
+                    .map(recipe -> recipe)
                     .filter(ManualApplicationRecipe.class::isInstance)
                     .map(ManualApplicationRecipe.class::cast)
                     .orElseThrow(() -> new IllegalStateException("Andesite casing manual recipe not found"));
@@ -104,7 +104,7 @@ public final class ProbabilityTuningGameTests {
                             new RecipeRule(true, 0.0, RecipeRule.LegacyMode.CONTINUOUS, List.of(), "exp(n)/150")))));
             var pos = helper.absolutePos(new BlockPos(2, 1, 2));
             helper.getLevel().setBlock(pos, Blocks.STRIPPED_OAK_LOG.defaultBlockState(), 3);
-            Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+            Player player = helper.makeMockPlayer();
             ItemStack applicationItem = recipe.getIngredients().get(1).getItems()[0].copy();
             player.setItemInHand(InteractionHand.MAIN_HAND, applicationItem);
             BlockHitResult hit = new BlockHitResult(
@@ -171,8 +171,7 @@ public final class ProbabilityTuningGameTests {
             }
             var recipe = helper.getLevel().getRecipeManager()
                     .byKey(new net.minecraft.resources.ResourceLocation("create:mixing/brass_ingot"))
-                    .orElseThrow()
-                    .value();
+                    .orElseThrow();
             var recipeId = new net.minecraft.resources.ResourceLocation("create:mixing/brass_ingot");
             CreateHook.active().replaceIndex(new RecipeIndex(Map.of(recipeId, new RecipeContext(recipeId, recipe,
                     new RecipeRule(true, 0.0, RecipeRule.LegacyMode.DISCRETE, List.of(0.0), "")) )));
@@ -206,7 +205,7 @@ public final class ProbabilityTuningGameTests {
         helper.runAtTickTime(40, () -> {
             var parentId = new net.minecraft.resources.ResourceLocation("create:sequenced_assembly/precision_mechanism");
             var parent = helper.getLevel().getRecipeManager().byKey(parentId)
-                    .map(holder -> holder.value())
+                    .map(recipe -> recipe)
                     .filter(SequencedAssemblyRecipe.class::isInstance)
                     .map(SequencedAssemblyRecipe.class::cast)
                     .orElseThrow();
@@ -292,11 +291,11 @@ public final class ProbabilityTuningGameTests {
         helper.runAtTickTime(20, () -> {
             var override = new RecipeOverride();
             var mainAndZeroExtra = List.of(
-                    new ProcessingOutput(Items.COPPER_INGOT, 1, 1.0f),
-                    new ProcessingOutput(Items.IRON_NUGGET, 1, 0.0f));
+                    new ProcessingOutput(new ItemStack(Items.COPPER_INGOT, 1), 1.0f),
+                    new ProcessingOutput(new ItemStack(Items.IRON_NUGGET, 1), 0.0f));
             var success = override.evaluate(
                     new RecipeRule(true, 1.0, RecipeRule.LegacyMode.DISCRETE, List.of(0.0), ""),
-                    mainAndZeroExtra, Items.GOLD_INGOT.getDefaultInstance(), RandomSource.create(1L));
+                    mainAndZeroExtra, Items.GOLD_INGOT.getDefaultInstance(), new Random(1L));
             if (success.status() != com.pycoder.createprobabilitytuning.recipe.ProcessingDecision.Status.SUCCESS
                     || success.outputs().size() != 1
                     || (!success.outputs().get(0).is(Items.COPPER_INGOT)
@@ -306,11 +305,11 @@ public final class ProbabilityTuningGameTests {
             }
 
             var mainAndGuaranteedExtra = List.of(
-                    new ProcessingOutput(Items.COPPER_INGOT, 1, 1.0f),
-                    new ProcessingOutput(Items.IRON_NUGGET, 1, 1.0f));
+                    new ProcessingOutput(new ItemStack(Items.COPPER_INGOT, 1), 1.0f),
+                    new ProcessingOutput(new ItemStack(Items.IRON_NUGGET, 1), 1.0f));
             var failure = override.evaluate(
                     new RecipeRule(true, 0.0, RecipeRule.LegacyMode.DISCRETE, List.of(0.0), ""),
-                    mainAndGuaranteedExtra, Items.GOLD_INGOT.getDefaultInstance(), RandomSource.create(1L));
+                    mainAndGuaranteedExtra, Items.GOLD_INGOT.getDefaultInstance(), new Random(1L));
             if (failure.status() != com.pycoder.createprobabilitytuning.recipe.ProcessingDecision.Status.MISS
                     || failure.outputs().size() != 1
                     || !failure.outputs().get(0).is(Items.GOLD_INGOT)
@@ -326,9 +325,9 @@ public final class ProbabilityTuningGameTests {
     public static void weightedPoolRenormalizesOriginalFallback(GameTestHelper helper) {
         helper.runAtTickTime(20, () -> {
             var override = new RecipeOverride();
-            var main = new ProcessingOutput(Items.DIAMOND, 1, 8.0f);
-            var originalFallback = new ProcessingOutput(Items.IRON_INGOT, 1, 1.0f);
-            var byproduct = new ProcessingOutput(Items.GOLD_NUGGET, 1, 1.0f);
+            var main = new ProcessingOutput(new ItemStack(Items.DIAMOND, 1), 8.0f);
+            var originalFallback = new ProcessingOutput(new ItemStack(Items.IRON_INGOT, 1), 1.0f);
+            var byproduct = new ProcessingOutput(new ItemStack(Items.GOLD_NUGGET, 1), 1.0f);
             var outputs = List.of(main, originalFallback, byproduct);
             var rule = new RecipeRule(true, 0.5, RecipeRule.LegacyMode.DISCRETE, List.of(0.0), "");
             var fallback = (java.util.function.Predicate<ItemStack>) stack -> stack.is(Items.IRON_INGOT);
@@ -351,8 +350,7 @@ public final class ProbabilityTuningGameTests {
         helper.runAtTickTime(20, () -> {
             var recipeId = new net.minecraft.resources.ResourceLocation("create:pressing/iron_ingot");
             var recipe = helper.getLevel().getRecipeManager().byKey(recipeId)
-                    .orElseThrow()
-                    .value();
+                    .orElseThrow();
             ItemStack input = Items.IRON_INGOT.getDefaultInstance();
             CreateHook.active().replaceIndex(new RecipeIndex(Map.of(recipeId, new RecipeContext(recipeId, recipe,
                     new RecipeRule(true, 0.0, RecipeRule.LegacyMode.DISCRETE, List.of(0.0), "")) )));
@@ -374,7 +372,7 @@ public final class ProbabilityTuningGameTests {
     public static void maxNConsumesFinalFailedAttempt(GameTestHelper helper) {
         helper.runAtTickTime(20, () -> {
             var recipeId = new net.minecraft.resources.ResourceLocation("create:pressing/iron_ingot");
-            var recipe = helper.getLevel().getRecipeManager().byKey(recipeId).orElseThrow().value();
+            var recipe = helper.getLevel().getRecipeManager().byKey(recipeId).orElseThrow();
             ItemStack input = Items.IRON_INGOT.getDefaultInstance();
             CreateHook.active().replaceIndex(new RecipeIndex(Map.of(recipeId, new RecipeContext(recipeId, recipe,
                     new RecipeRule(true, 0.0, RecipeRule.LegacyMode.DISCRETE, List.of(0.0), "", 1)))));
@@ -392,7 +390,7 @@ public final class ProbabilityTuningGameTests {
     public static void batchProcessingDoesNotShareFailureHistory(GameTestHelper helper) {
         helper.runAtTickTime(20, () -> {
             var recipeId = new net.minecraft.resources.ResourceLocation("create:pressing/iron_ingot");
-            var recipe = helper.getLevel().getRecipeManager().byKey(recipeId).orElseThrow().value();
+            var recipe = helper.getLevel().getRecipeManager().byKey(recipeId).orElseThrow();
             ItemStack input = Items.IRON_INGOT.getDefaultInstance();
             input.setCount(8);
             CreateHook.active().replaceIndex(new RecipeIndex(Map.of(recipeId, new RecipeContext(recipeId, recipe,
@@ -415,13 +413,13 @@ public final class ProbabilityTuningGameTests {
         helper.runAtTickTime(20, () -> {
             var override = new RecipeOverride();
             var recipeId = new net.minecraft.resources.ResourceLocation("create:test_sequence_max_n");
-            var pool = List.of(new ProcessingOutput(Items.IRON_INGOT, 1, 1.0f));
+            var pool = List.of(new ProcessingOutput(new ItemStack(Items.IRON_INGOT, 1), 1.0f));
             for (int maxN : new int[] {1, 2, 5, 7}) {
                 var rule = new RecipeRule(true, 0.0, RecipeRule.LegacyMode.DISCRETE, List.of(0.0), "", maxN);
                 ItemStack input = Items.IRON_INGOT.getDefaultInstance();
                 for (int attempt = 1; attempt <= maxN; attempt++) {
                     var decision = override.evaluateSequenced(recipeId, rule, pool, input,
-                            RandomSource.create(attempt));
+                            new Random(attempt));
                     if (attempt < maxN) {
                         if (!decision.returnsInput() || decision.outputs().size() != 1) {
                             helper.fail("max_n=" + maxN + " consumed too early at attempt " + attempt);
@@ -446,11 +444,11 @@ public final class ProbabilityTuningGameTests {
     public static void maxNFailureWithExtraConsumesWithoutIndependentByproduct(GameTestHelper helper) {
         helper.runAtTickTime(20, () -> {
             var outputs = List.of(
-                    new ProcessingOutput(Items.COPPER_INGOT, 1, 1.0f),
-                    new ProcessingOutput(Items.IRON_NUGGET, 1, 1.0f));
+                    new ProcessingOutput(new ItemStack(Items.COPPER_INGOT, 1), 1.0f),
+                    new ProcessingOutput(new ItemStack(Items.IRON_NUGGET, 1), 1.0f));
             var decision = new RecipeOverride().evaluate(
                     new RecipeRule(true, 0.0, RecipeRule.LegacyMode.DISCRETE, List.of(0.0), "", 1),
-                    outputs, Items.GOLD_INGOT.getDefaultInstance(), RandomSource.create(1L));
+                    outputs, Items.GOLD_INGOT.getDefaultInstance(), new Random(1L));
             if (decision.returnsInput() || !decision.outputs().isEmpty()) {
                 helper.fail("Terminal max_n failure must not emit an independent byproduct: " + decision);
                 return;
