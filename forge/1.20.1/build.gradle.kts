@@ -74,6 +74,8 @@ tasks.test { useJUnitPlatform() }
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.release.set(17)
+    options.compilerArgs.add("-AreobfSrgFile=${file("build/createSrgToMcp/output.srg").absolutePath}")
+    options.compilerArgs.add("-AoutRefMapFile=${file("build/resources/main/createprobabilitytuning.refmap.json").absolutePath}")
 }
 
 val resourceProperties = mapOf(
