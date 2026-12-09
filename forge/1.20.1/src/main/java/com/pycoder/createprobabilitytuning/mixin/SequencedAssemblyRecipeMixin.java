@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** CPT integration for Create 6.0.8's NBT-backed 1.20.1 sequence lifecycle. */
-@Mixin(SequencedAssemblyRecipe.class)
+@Mixin(value = SequencedAssemblyRecipe.class, remap = false)
 public abstract class SequencedAssemblyRecipeMixin {
     @Inject(method = "advance(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;", at = @At("HEAD"), cancellable = true)
     private void cpt$handleFinalOutput(ItemStack input, CallbackInfoReturnable<ItemStack> callback) {
