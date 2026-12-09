@@ -53,17 +53,23 @@ minecraft {
         create("client") {
             workingDirectory(file("run"))
             property("forge.logging.console.level", "info")
+            property("mixin.env.remapRefMap", "true")
+            property("mixin.env.refMapRemappingFile", "${projectDir}/build/createSrgToMcp/output.srg")
             mods { create("createprobabilitytuning") { source(sourceSets.main.get()) } }
         }
         create("server") {
             workingDirectory(file("run"))
             args("nogui")
             property("forge.logging.console.level", "info")
+            property("mixin.env.remapRefMap", "true")
+            property("mixin.env.refMapRemappingFile", "${projectDir}/build/createSrgToMcp/output.srg")
             mods { create("createprobabilitytuning") { source(sourceSets.main.get()) } }
         }
         create("gameTestServer") {
             workingDirectory(file("run/gametest"))
             property("forge.logging.console.level", "info")
+            property("mixin.env.remapRefMap", "true")
+            property("mixin.env.refMapRemappingFile", "${projectDir}/build/createSrgToMcp/output.srg")
             property("forge.enabledGameTestNamespaces", "createprobabilitytuning")
             mods { create("createprobabilitytuning") { source(sourceSets.main.get()) } }
         }
