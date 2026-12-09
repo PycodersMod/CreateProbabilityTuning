@@ -5,7 +5,7 @@ import com.pycoder.createprobabilitytuning.nbt.ProcessData;
 import com.pycoder.createprobabilitytuning.probability.ProbabilityMath;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
-import net.minecraft.util.RandomSource;
+import java.util.Random;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.resources.ResourceLocation;
 
@@ -15,7 +15,7 @@ import java.util.function.Predicate;
 
 /** Create 专用适配边界；概率模块与 NBT 模块保持相互独立。 */
 public final class RecipeOverride {
-    public ProcessingDecision evaluate(RecipeContext context, ItemStack input, RandomSource random) {
+    public ProcessingDecision evaluate(RecipeContext context, ItemStack input, Random random) {
         if (!context.rule().enabled() || !(context.recipe() instanceof ProcessingRecipe<?> processingRecipe)) {
             return new ProcessingDecision(ProcessingDecision.Status.DISABLED, input, List.of());
         }
@@ -25,18 +25,18 @@ public final class RecipeOverride {
         return evaluate(context.recipeId(), context.rule(), outputs, input, random, fallback);
     }
 
-    public ProcessingDecision evaluate(RecipeRule rule, List<ProcessingOutput> outputs, ItemStack input, RandomSource random) {
+    public ProcessingDecision evaluate(RecipeRule rule, List<ProcessingOutput> outputs, ItemStack input, Random random) {
         return evaluate(null, rule, outputs, input, random);
     }
 
     public ProcessingDecision evaluate(ResourceLocation recipeId, RecipeRule rule, List<ProcessingOutput> outputs,
-                                       ItemStack input, RandomSource random) {
+                                       ItemStack input, Random random) {
         return evaluate(recipeId, rule, outputs, input, random,
                 stack -> stack.is(input.getItem()));
     }
 
     public ProcessingDecision evaluate(ResourceLocation recipeId, RecipeRule rule, List<ProcessingOutput> outputs,
-                                       ItemStack input, RandomSource random,
+                                       ItemStack input, Random random,
                                        Predicate<ItemStack> originalFallback) {
         if (!rule.enabled() || outputs.isEmpty()) {
             return new ProcessingDecision(ProcessingDecision.Status.DISABLED, input, List.of());
@@ -90,14 +90,14 @@ public final class RecipeOverride {
      */
     public ProcessingDecision evaluateSequenced(ResourceLocation recipeId, RecipeRule rule,
                                                  List<ProcessingOutput> resultPool, ItemStack input,
-                                                 RandomSource random) {
+                                                 Random random) {
         return evaluateSequenced(recipeId, rule, resultPool, input, random,
                 stack -> stack.is(input.getItem()));
     }
 
     public ProcessingDecision evaluateSequenced(ResourceLocation recipeId, RecipeRule rule,
                                                  List<ProcessingOutput> resultPool, ItemStack input,
-                                                 RandomSource random, Predicate<ItemStack> originalFallback) {
+                                                 Random random, Predicate<ItemStack> originalFallback) {
         if (!rule.enabled() || resultPool.isEmpty()) {
             return new ProcessingDecision(ProcessingDecision.Status.DISABLED, input, List.of());
         }
@@ -134,7 +134,7 @@ public final class RecipeOverride {
 
     private ProcessingOutput selectEligibleOutput(List<ProcessingOutput> outputs,
                                                   Predicate<ItemStack> originalFallback,
-                                                  RandomSource random) {
+                                                  Random random) {
         double total = eligibleWeight(outputs, originalFallback);
         if (total <= 0.0) {
             return null;
