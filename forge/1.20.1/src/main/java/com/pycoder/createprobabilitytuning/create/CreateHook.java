@@ -9,6 +9,7 @@ import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
 import com.simibubi.create.content.processing.basin.BasinBlockEntity;
 import com.simibubi.create.content.processing.sequenced.SequencedAssemblyRecipe;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import java.util.Random;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
@@ -205,7 +206,7 @@ public final class CreateHook {
                 ProcessingDecision decision = CreateSequenceSupport.restoreInput(
                         context.get().recipe(), input,
                         evaluate(context.get(), processingRecipe.getRollableResults(), input,
-                                basin.getLevel().random));
+                                asJavaRandom(basin.getLevel().random)));
                 lastDecision = decision;
                 return decision;
             }
@@ -237,6 +238,15 @@ public final class CreateHook {
                 context.recipe() instanceof ProcessingRecipe<?> processing
                         ? ingredientFallback(processing)
                         : stack -> stack.is(input.getItem()));
+    }
+
+    private static Random asJavaRandom(RandomSource source) {
+        return new Random() {
+            @Override
+            public double nextDouble() {
+                return source.nextDouble();
+            }
+        };
     }
 
     private static Predicate<ItemStack> ingredientFallback(ProcessingRecipe<?> recipe) {
