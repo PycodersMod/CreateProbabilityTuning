@@ -457,6 +457,54 @@ public final class ProbabilityTuningGameTests {
         });
     }
 
+    @GameTest(template = "gametest/processing/brass_mixing", templateNamespace = CreateProbabilityTuning.MOD_ID)
+    public static void probabilityOverridePreservesSuccessMissAndFailureOutcomes(GameTestHelper helper) {
+        helper.runAtTickTime(20, () -> {
+            var override = new RecipeOverride();
+            var recipeId = new net.minecraft.resources.ResourceLocation("create:test_probability_outcomes");
+            var outputs = List.of(new ProcessingOutput(new ItemStack(Items.COPPER_INGOT, 1), 1.0f));
+
+            var missRule = new RecipeRule(true,
+                    new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""),
+                    new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""), 0);
+            ItemStack cleanInput = Items.IRON_INGOT.getDefaultInstance();
+            var miss = override.evaluate(recipeId, missRule, outputs, cleanInput, new Random(1));
+            if (miss.status() != com.pycoder.createprobabilitytuning.recipe.ProcessingDecision.Status.MISS
+                    || !miss.returnsInput() || miss.outputs().size() != 1
+                    || ProcessData.readAttempts(miss.outputs().get(0), recipeId) != 1
+                    || cleanInput.getTag() != null) {
+                helper.fail("q=0 must return a copied retry input with one recorded miss: " + miss);
+                return;
+            }
+
+            var failureRule = new RecipeRule(true,
+                    new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(0.0, List.of(0.0), ""),
+                    new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(1.0, List.of(0.0), ""), 0);
+            var failure = override.evaluate(recipeId, failureRule, outputs,
+                    Items.IRON_INGOT.getDefaultInstance(), new Random(1));
+            if (failure.status() != com.pycoder.createprobabilitytuning.recipe.ProcessingDecision.Status.FAILURE
+                    || failure.returnsInput() || !failure.outputs().isEmpty()) {
+                helper.fail("q=1 must consume input after an unsuccessful p roll: " + failure);
+                return;
+            }
+
+            var successRule = new RecipeRule(true,
+                    new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(1.0, List.of(0.0), ""),
+                    new com.pycoder.createprobabilitytuning.config.ProbabilityCurve(1.0, List.of(0.0), ""), 0);
+            ItemStack priorFailure = Items.IRON_INGOT.getDefaultInstance();
+            ProcessData.withFailure(priorFailure, recipeId);
+            var success = override.evaluate(recipeId, successRule, outputs, priorFailure, new Random(1));
+            if (success.status() != com.pycoder.createprobabilitytuning.recipe.ProcessingDecision.Status.SUCCESS
+                    || success.outputs().size() != 1
+                    || !success.outputs().get(0).is(Items.COPPER_INGOT)
+                    || ProcessData.readAttempts(success.input(), recipeId) != 0) {
+                helper.fail("p=1 must win before q and clear this recipe's history: " + success);
+                return;
+            }
+            helper.succeed();
+        });
+    }
+
     private static BasinBlockEntity findBasin(GameTestHelper helper) {
         for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, 8, 8, 8)) {
             var blockEntity = helper.getLevel().getBlockEntity(helper.absolutePos(pos));
