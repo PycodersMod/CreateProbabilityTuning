@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** ItemStacks carrying CPT process state must stay isolated in inventories. */
 @Mixin(ItemStack.class)
 abstract class ProcessDataStackabilityMixin {
-    @Inject(method = "isStackable", at = @At("HEAD"), cancellable = true)
+    @Inject(method = {"isStackable", "m_41753_"}, at = @At("HEAD"), cancellable = true, remap = false)
     private void cpt$preventProcessDataStacking(CallbackInfoReturnable<Boolean> callback) {
         ItemStack stack = (ItemStack) (Object) this;
         CompoundTag tag = stack.getTag();
