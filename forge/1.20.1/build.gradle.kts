@@ -33,9 +33,9 @@ dependencies {
 
     minecraft("net.minecraftforge:forge:$minecraftVersion-$forgeVersion")
     implementation(fg.deobf("curse.maven:create-328085:7178761"))
-    implementation("net.createmod.ponder:Ponder-Forge-1.20.1:1.0.91")
-    compileOnly("dev.engine-room.flywheel:flywheel-forge-api-1.20.1:1.0.5")
-    runtimeOnly("dev.engine-room.flywheel:flywheel-forge-1.20.1:1.0.5")
+    implementation(fg.deobf("net.createmod.ponder:Ponder-Forge-1.20.1:1.0.91"))
+    compileOnly(fg.deobf("dev.engine-room.flywheel:flywheel-forge-api-1.20.1:1.0.5"))
+    runtimeOnly(fg.deobf("dev.engine-room.flywheel:flywheel-forge-1.20.1:1.0.5"))
     compileOnly(fg.deobf("com.tterrag.registrate:Registrate:MC1.20-1.3.3"))
     implementation("io.github.llamalad7:mixinextras-forge:0.4.1")
     annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
