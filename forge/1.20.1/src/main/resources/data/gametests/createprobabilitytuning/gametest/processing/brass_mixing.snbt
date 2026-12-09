@@ -1,0 +1,12 @@
+{
+  DataVersion: 3465,
+  size: [9, 3, 9],
+  palette: [
+    {Name: "minecraft:air"},
+    {Name: "create:basin"}
+  ],
+  blocks: [
+    {pos: [4, 1, 4], state: 1}
+  ],
+  entities: []
+}
