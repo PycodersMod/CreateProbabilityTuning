@@ -21,7 +21,7 @@ repositories {
     maven("https://maven.createmod.net")
     maven("https://maven.blamejared.com")
     maven("https://maven.ithundxr.dev/mirror") {
-        content { excludeGroup("net.minecraft") }
+        content { includeGroup("com.tterrag.registrate") }
     }
 }
 
