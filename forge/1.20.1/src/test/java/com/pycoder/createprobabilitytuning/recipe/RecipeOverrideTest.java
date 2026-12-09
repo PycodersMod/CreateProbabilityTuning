@@ -7,7 +7,10 @@ import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeAll;
 
 import java.util.List;
 import java.util.Random;
@@ -17,6 +20,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RecipeOverrideTest {
+    @BeforeAll
+    static void bootstrapMinecraftRegistries() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
     private final RecipeOverride override = new RecipeOverride();
     private final List<ProcessingOutput> outputs = List.of(
             new ProcessingOutput(new ItemStack(Items.COPPER_INGOT, 1), 1.0f));
