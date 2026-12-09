@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import java.util.List;
 
 /** 覆盖 Create 的直接置物台/机械加工路径。 */
-@Mixin(targets = "com.simibubi.create.foundation.recipe.RecipeApplier")
+@Mixin(value = targets = "com.simibubi.create.foundation.recipe.RecipeApplier", remap = false)
 public abstract class RecipeApplierMixin {
     @Redirect(
             method = "applyRecipeOn(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/crafting/Recipe;Z)Ljava/util/List;",
