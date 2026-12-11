@@ -169,6 +169,12 @@ public final class ProbabilityTuningGameTests {
                 helper.fail("No BasinBlockEntity found in brass mixing structure");
                 return;
             }
+            var burnerPos = basin.getBlockPos().below();
+            helper.getLevel().setBlock(burnerPos,
+                    com.simibubi.create.AllBlocks.BLAZE_BURNER.getDefaultState()
+                            .setValue(com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HEAT_LEVEL,
+                                    com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel.KINDLED),
+                    3);
             var recipe = helper.getLevel().getRecipeManager()
                     .byKey(new net.minecraft.resources.ResourceLocation("create:mixing/brass_ingot"))
                     .orElseThrow();
@@ -416,7 +422,7 @@ public final class ProbabilityTuningGameTests {
             var pool = List.of(new ProcessingOutput(new ItemStack(Items.IRON_INGOT, 1), 1.0f));
             for (int maxN : new int[] {1, 2, 5, 7}) {
                 var rule = new RecipeRule(true, 0.0, RecipeRule.LegacyMode.DISCRETE, List.of(0.0), "", maxN);
-                ItemStack input = Items.IRON_INGOT.getDefaultInstance();
+                ItemStack input = Items.GOLD_INGOT.getDefaultInstance();
                 for (int attempt = 1; attempt <= maxN; attempt++) {
                     var decision = override.evaluateSequenced(recipeId, rule, pool, input,
                             new Random(attempt));
