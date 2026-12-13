@@ -9,7 +9,8 @@
     "ManualApplicationOriginMixin",
     "DeployerApplicationRecipeMixin",
     "RecipeApplierMixin",
-    "SequencedAssemblyRecipeMixin"
+    "SequencedAssemblyRecipeMixin",
+    "ProcessDataStackabilityMixin"
   ],
   "client": [
     "CreateRecipeCategoryMixin",

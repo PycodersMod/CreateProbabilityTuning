@@ -89,7 +89,7 @@ public final class CreateHook {
                     ? ItemStack.EMPTY
                     : decision.outputs().getFirst());
         }
-        if (decision.status() == ProcessingDecision.Status.FAILURE && decision.returnsInput()) {
+        if (decision.status() == ProcessingDecision.Status.MISS && decision.returnsInput()) {
             return Optional.of(CreateSequenceSupport.restoreInput(recipe, input, decision).outputs().getFirst());
         }
         return Optional.of(ItemStack.EMPTY);
@@ -128,7 +128,7 @@ public final class CreateHook {
         if (decision.status() == ProcessingDecision.Status.SUCCESS) {
             return Optional.of(decision.outputs().isEmpty() ? ItemStack.EMPTY : decision.outputs().getFirst());
         }
-        if (decision.status() == ProcessingDecision.Status.FAILURE && decision.returnsInput()) {
+        if (decision.status() == ProcessingDecision.Status.MISS && decision.returnsInput()) {
             ProcessingDecision restored = CreateSequenceSupport.restoreInput(recipe, input, decision,
                     recipeId, registries);
             return restored.outputs().isEmpty() ? Optional.of(ItemStack.EMPTY)

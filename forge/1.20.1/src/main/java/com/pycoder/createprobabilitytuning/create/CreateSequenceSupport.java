@@ -1,0 +1,68 @@
+package com.pycoder.createprobabilitytuning.create;
+
+import com.pycoder.createprobabilitytuning.nbt.ProcessData;
+import com.pycoder.createprobabilitytuning.recipe.ProcessingDecision;
+import com.pycoder.createprobabilitytuning.recipe.RecipeIndex;
+import com.pycoder.createprobabilitytuning.recipe.RecipeContext;
+import com.simibubi.create.content.processing.sequenced.SequencedAssemblyRecipe;
+import com.simibubi.create.content.processing.sequenced.SequencedRecipe;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Create 序列装配过渡物品的共享规则。 */
+final class CreateSequenceSupport {
+    private CreateSequenceSupport() {
+    }
+
+    static boolean isConfiguredStep(RecipeIndex index, Recipe<?> recipe) {
+        return findParent(index, recipe).isPresent();
+    }
+
+    static void captureOrigin(RecipeIndex index, Recipe<?> recipe, ItemStack input,
+                              net.minecraft.core.RegistryAccess registries) {
+        findParent(index, recipe).ifPresent(parent ->
+                SequenceOriginData.capture(input, parent.recipeId(), input, registries));
+    }
+
+    private static java.util.Optional<RecipeContext> findParent(RecipeIndex index, Recipe<?> recipe) {
+        return index.byId().values().stream()
+                .filter(context -> context.recipe() instanceof SequencedAssemblyRecipe)
+                .filter(context -> ((SequencedAssemblyRecipe) context.recipe()).getSequence().stream()
+                        .map(SequencedRecipe::getRecipe)
+                        .anyMatch(step -> step == recipe))
+                .findFirst();
+    }
+
+    static ProcessingDecision restoreInput(Recipe<?> recipe, ItemStack input,
+                                           ProcessingDecision decision) {
+        return restoreInput(recipe, input, decision, null, null);
+    }
+
+    static ProcessingDecision restoreInput(Recipe<?> recipe, ItemStack input,
+                                           ProcessingDecision decision,
+                                           ResourceLocation recipeId,
+                                           net.minecraft.core.RegistryAccess registries) {
+        if (decision.status() != ProcessingDecision.Status.MISS
+                || !decision.returnsInput()
+                || decision.outputs().isEmpty()
+                || !(recipe instanceof SequencedAssemblyRecipe parent)
+                || !SequencedAssemblyData.has(input)
+                || parent.getIngredient().getItems().length == 0) {
+            return decision;
+        }
+        ItemStack failedOutput = decision.outputs().get(0);
+        ResourceLocation parentId = recipeId != null ? recipeId : parent.getId();
+        ItemStack initial = SequenceOriginData.read(input, parentId, registries)
+                .map(stack -> stack.copyWithCount(failedOutput.getCount()))
+                .orElseGet(() -> parent.getIngredient().getItems()[0].copyWithCount(failedOutput.getCount()));
+        ProcessData.copyModData(failedOutput, initial);
+        SequenceOriginData.clear(initial);
+        List<ItemStack> outputs = new ArrayList<>(decision.outputs());
+        outputs.set(0, initial);
+        return new ProcessingDecision(decision.status(), decision.input(), outputs, decision.returnsInput());
+    }
+}

@@ -11,6 +11,10 @@ plugins {
     id("net.neoforged.gradle.userdev") version "7.1.38"
 }
 
+accessTransformers {
+    file("src/main/resources/META-INF/accesstransformer.cfg")
+}
+
 fun prop(name: String): String = providers.gradleProperty(name).get()
 fun decodeArgs(name: String): List<String> = providers.gradleProperty(name).orNull
     ?.takeIf { it.isNotEmpty() }

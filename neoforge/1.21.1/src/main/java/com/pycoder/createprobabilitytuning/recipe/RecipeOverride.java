@@ -2,9 +2,6 @@ package com.pycoder.createprobabilitytuning.recipe;
 
 import com.pycoder.createprobabilitytuning.config.RecipeRule;
 import com.pycoder.createprobabilitytuning.nbt.ProcessData;
-import com.pycoder.createprobabilitytuning.probability.ContinuousCalculator;
-import com.pycoder.createprobabilitytuning.probability.DiscreteCalculator;
-import com.pycoder.createprobabilitytuning.probability.ProbabilityCalculator;
 import com.pycoder.createprobabilitytuning.probability.ProbabilityMath;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
@@ -52,10 +49,17 @@ public final class RecipeOverride {
         } catch (RuntimeException exception) {
             return new ProcessingDecision(ProcessingDecision.Status.UNAVAILABLE, input, List.of(), false);
         }
-        ProcessingOutput selected = random.nextDouble() < chance
-                ? selectEligibleOutput(outputs, originalFallback, random)
-                : null;
-        if (selected != null) {
+        if (!Double.isFinite(chance)) {
+            return new ProcessingDecision(ProcessingDecision.Status.UNAVAILABLE, input, List.of(), false);
+        }
+        if (eligibleWeight(outputs, originalFallback) <= 0.0) {
+            return new ProcessingDecision(ProcessingDecision.Status.UNAVAILABLE, input, List.of(), false);
+        }
+        if (random.nextDouble() < chance) {
+            ProcessingOutput selected = selectEligibleOutput(outputs, originalFallback, random);
+            if (selected == null) {
+                return new ProcessingDecision(ProcessingDecision.Status.UNAVAILABLE, input, List.of(), false);
+            }
             if (recipeId == null) {
                 ProcessData.clear(snapshot);
             } else {
@@ -64,17 +68,21 @@ public final class RecipeOverride {
             return new ProcessingDecision(ProcessingDecision.Status.SUCCESS, snapshot,
                     List.of(selected.getStack().copy()));
         }
+
+        double failureChance = rule.maxN() > 0 && (long) failures + 1 >= rule.maxN()
+                ? 1.0 : calculateFailureChance(rule, failures);
+        if (!Double.isFinite(failureChance)) {
+            return new ProcessingDecision(ProcessingDecision.Status.UNAVAILABLE, input, List.of(), false);
+        }
+        if (random.nextDouble() < ProbabilityMath.clamp(failureChance, 0.0, 1.0)) {
+            return new ProcessingDecision(ProcessingDecision.Status.FAILURE, snapshot, List.of(), false);
+        }
         if (recipeId == null) {
             ProcessData.withFailure(snapshot);
         } else {
             ProcessData.withFailure(snapshot, recipeId);
         }
-        int currentAttempts = recipeId == null ? ProcessData.readAttempts(snapshot) : ProcessData.readAttempts(snapshot, recipeId);
-        if (rule.maxN() > 0 && (long) currentAttempts >= rule.maxN()) {
-            return new ProcessingDecision(ProcessingDecision.Status.FAILURE, snapshot, List.of(), false);
-        }
-        return new ProcessingDecision(ProcessingDecision.Status.FAILURE, snapshot,
-                List.of(snapshot.copy()), true);
+        return new ProcessingDecision(ProcessingDecision.Status.MISS, snapshot, List.of(snapshot.copy()), true);
     }
 
     /**
@@ -93,7 +101,6 @@ public final class RecipeOverride {
         if (!rule.enabled() || resultPool.isEmpty()) {
             return new ProcessingDecision(ProcessingDecision.Status.DISABLED, input, List.of());
         }
-        int failures = ProcessData.readAttempts(input, recipeId);
         return evaluate(recipeId, rule, resultPool, input, random, originalFallback);
     }
 
@@ -104,13 +111,16 @@ public final class RecipeOverride {
         if (eligibleWeight <= 0.0 || originalFallback.test(target.getStack())) {
             return 0.0;
         }
-        return ProbabilityMath.clamp(calculateMainChance(rule, attempts), 0.0, 1.0)
+        return ProbabilityMath.clamp(calculateSuccessChance(rule, attempts), 0.0, 1.0)
                 * Math.max(0.0f, target.getChance()) / eligibleWeight;
     }
 
     public double calculateWeightedFallbackChance(RecipeRule rule, List<ProcessingOutput> outputs,
                                                   Predicate<ItemStack> originalFallback, int attempts) {
-        return 1.0 - ProbabilityMath.clamp(calculateMainChance(rule, attempts), 0.0, 1.0);
+        double success = ProbabilityMath.clamp(calculateSuccessChance(rule, attempts), 0.0, 1.0);
+        double failure = rule.maxN() > 0 && (long) attempts + 1 >= rule.maxN()
+                ? 1.0 : ProbabilityMath.clamp(calculateFailureChance(rule, attempts), 0.0, 1.0);
+        return (1.0 - success) * (1.0 - failure);
     }
 
     private double configuredChance(RecipeRule rule, List<ProcessingOutput> outputs,
@@ -119,7 +129,7 @@ public final class RecipeOverride {
         if (eligibleWeight <= 0.0) {
             return 0.0;
         }
-        return ProbabilityMath.clamp(calculateMainChance(rule, attempts), 0.0, 1.0);
+        return ProbabilityMath.clamp(calculateSuccessChance(rule, attempts), 0.0, 1.0);
     }
 
     private ProcessingOutput selectEligibleOutput(List<ProcessingOutput> outputs,
@@ -152,10 +162,11 @@ public final class RecipeOverride {
                 .sum();
     }
 
-    public double calculateMainChance(RecipeRule rule, int attempts) {
-        ProbabilityCalculator calculator = rule.mode() == RecipeRule.Mode.DISCRETE
-                ? new DiscreteCalculator(rule.changes())
-                : new ContinuousCalculator(rule.formula());
-        return calculator.calculate(rule.initial(), attempts);
+    public double calculateSuccessChance(RecipeRule rule, int misses) {
+        return rule.successProbability().calculate(misses);
+    }
+
+    public double calculateFailureChance(RecipeRule rule, int misses) {
+        return rule.failureProbability().calculate(misses);
     }
 }

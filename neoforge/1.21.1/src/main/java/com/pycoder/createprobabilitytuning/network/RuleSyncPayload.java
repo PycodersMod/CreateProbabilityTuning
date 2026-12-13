@@ -2,6 +2,7 @@ package com.pycoder.createprobabilitytuning.network;
 
 import com.pycoder.createprobabilitytuning.CreateProbabilityTuning;
 import com.pycoder.createprobabilitytuning.config.RecipeRule;
+import com.pycoder.createprobabilitytuning.config.ProbabilityCurve;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -25,16 +26,11 @@ public record RuleSyncPayload(long revision, List<Entry> entries) implements Cus
             for (int i = 0; i < count; i++) {
                 String id = buffer.readUtf(256);
                 boolean enabled = buffer.readBoolean();
-                double initial = buffer.readDouble();
-                RecipeRule.Mode mode = buffer.readEnum(RecipeRule.Mode.class);
-                int changes = buffer.readVarInt();
-                if (changes < 0 || changes > 256) throw new IllegalArgumentException("Invalid change count");
-                List<Double> values = new ArrayList<>(changes);
-                for (int j = 0; j < changes; j++) values.add(buffer.readDouble());
-                String formula = buffer.readUtf(1024);
+                ProbabilityCurve success = readCurve(buffer);
+                ProbabilityCurve failure = readCurve(buffer);
                 int maxN = buffer.readVarInt();
                 if (maxN < 0) throw new IllegalArgumentException("Invalid max_n");
-                entries.add(new Entry(id, new RecipeRule(enabled, initial, mode, values, formula, maxN)));
+                entries.add(new Entry(id, new RecipeRule(enabled, success, failure, maxN)));
             }
             return new RuleSyncPayload(revision, entries);
         }
@@ -48,11 +44,8 @@ public record RuleSyncPayload(long revision, List<Entry> entries) implements Cus
                 buffer.writeUtf(entry.recipeId, 256);
                 RecipeRule rule = entry.rule;
                 buffer.writeBoolean(rule.enabled());
-                buffer.writeDouble(rule.initial());
-                buffer.writeEnum(rule.mode());
-                buffer.writeVarInt(rule.changes().size());
-                rule.changes().forEach(buffer::writeDouble);
-                buffer.writeUtf(rule.formula(), 1024);
+                writeCurve(buffer, rule.successProbability());
+                writeCurve(buffer, rule.failureProbability());
                 buffer.writeVarInt(rule.maxN());
             }
         }
@@ -64,5 +57,27 @@ public record RuleSyncPayload(long revision, List<Entry> entries) implements Cus
     }
 
     public record Entry(String recipeId, RecipeRule rule) {
+    }
+
+    private static ProbabilityCurve readCurve(RegistryFriendlyByteBuf buffer) {
+        double initial = buffer.readDouble();
+        boolean continuous = buffer.readBoolean();
+        if (continuous) return new ProbabilityCurve(initial, List.of(), buffer.readUtf(1024));
+        int count = buffer.readVarInt();
+        if (count < 1 || count > 256) throw new IllegalArgumentException("Invalid change count");
+        List<Double> values = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) values.add(buffer.readDouble());
+        return new ProbabilityCurve(initial, values, "");
+    }
+
+    private static void writeCurve(RegistryFriendlyByteBuf buffer, ProbabilityCurve curve) {
+        buffer.writeDouble(curve.initial());
+        buffer.writeBoolean(curve.isContinuous());
+        if (curve.isContinuous()) {
+            buffer.writeUtf(curve.formula(), 1024);
+        } else {
+            buffer.writeVarInt(curve.changes().size());
+            curve.changes().forEach(buffer::writeDouble);
+        }
     }
 }

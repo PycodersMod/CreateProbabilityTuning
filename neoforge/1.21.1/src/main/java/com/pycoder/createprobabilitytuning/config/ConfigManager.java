@@ -16,7 +16,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -74,16 +73,9 @@ public final class ConfigManager {
             try {
                 validateRecipeId(recipeId);
                 RecipeRule rule = parseRule(recipeId, entry.getValue());
-                if (rule.mode() == RecipeRule.Mode.CONTINUOUS) {
-                    FormulaValidator.Result validation = FORMULA_VALIDATOR.validate(rule.formula(), rule.maxN());
-                    diagnostics.addAll(validation.diagnostics().stream()
-                            .map(diagnostic -> new ConfigDiagnostic(recipeId, diagnostic.severity(),
-                                    diagnostic.type(), diagnostic.message()))
-                            .toList());
-                    if (!validation.valid()) {
-                        continue;
-                    }
-                }
+                boolean valid = validateCurve(recipeId, "success_probability", rule.successProbability(), rule.maxN(), diagnostics);
+                valid &= validateCurve(recipeId, "failure_probability", rule.failureProbability(), rule.maxN(), diagnostics);
+                if (!valid) continue;
                 recipes.put(recipeId, rule);
             } catch (ConfigException exception) {
                 diagnostics.add(ConfigDiagnostic.error(recipeId, exception.getMessage()));
@@ -98,52 +90,62 @@ public final class ConfigManager {
         }
         JsonObject object = element.getAsJsonObject();
         boolean enabled = readBoolean(object, "enabled", true, recipeId);
-        double initial = readFiniteNumber(object, "initial", recipeId);
         int maxN = readNaturalNumber(object, "max_n", 0, recipeId);
-        String modeValue = readString(object, "mode", recipeId).toLowerCase(Locale.ROOT);
-        return switch (modeValue) {
-            case "discrete" -> new RecipeRule(enabled, initial, RecipeRule.Mode.DISCRETE,
-                    readChanges(object, recipeId), "", maxN);
-            case "continuous" -> new RecipeRule(enabled, initial, RecipeRule.Mode.CONTINUOUS,
-                    List.of(), readFormula(object, recipeId), maxN);
-            default -> throw new ConfigException("mode 必须是 discrete 或 continuous");
-        };
+        ProbabilityCurve success = readCurve(object.get("success_probability"), "success_probability", recipeId);
+        ProbabilityCurve failure = readCurve(object.get("failure_probability"), "failure_probability", recipeId);
+        return new RecipeRule(enabled, success, failure, maxN);
     }
 
-    private List<Double> readChanges(JsonObject object, String recipeId) {
-        JsonElement change = object.get("change");
-        if (change == null || !change.isJsonArray()) {
-            throw new ConfigException("discrete 模式的 change 必须是数字数组");
+    private ProbabilityCurve readCurve(JsonElement element, String key, String recipeId) {
+        if (element == null || !element.isJsonArray() || element.getAsJsonArray().size() != 2) {
+            throw new ConfigException(key + " 必须是 [初始概率, 增量表达式或列表] 二元数组");
         }
+        JsonArray tuple = element.getAsJsonArray();
+        JsonElement initialElement = tuple.get(0);
+        if (!initialElement.isJsonPrimitive() || !initialElement.getAsJsonPrimitive().isNumber()) {
+            throw new ConfigException(key + " 的第一项必须是 [0,1] 范围内的数字");
+        }
+        double initial = initialElement.getAsDouble();
+        if (!Double.isFinite(initial) || initial < 0.0 || initial > 1.0) {
+            throw new ConfigException(key + " 的初始概率必须是 [0,1] 范围内的有限数值");
+        }
+        JsonElement change = tuple.get(1);
+        if (change.isJsonArray()) {
+            return new ProbabilityCurve(initial, readChanges(change, key), "");
+        }
+        if (change.isJsonPrimitive() && change.getAsJsonPrimitive().isString()
+                && !change.getAsString().isBlank()) {
+            return new ProbabilityCurve(initial, List.of(), change.getAsString());
+        }
+        throw new ConfigException(key + " 的第二项必须是非空数字列表或非空函数表达式字符串");
+    }
+
+    private List<Double> readChanges(JsonElement change, String key) {
         JsonArray array = change.getAsJsonArray();
-        if (array.isEmpty()) {
-            throw new ConfigException("discrete 模式的 change 不能为空");
-        }
+        if (array.isEmpty()) throw new ConfigException(key + " 的增量列表不能为空");
         List<Double> changes = new ArrayList<>();
         for (JsonElement value : array) {
             if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) {
-                throw new ConfigException("change 数组必须全部是数字");
+                throw new ConfigException(key + " 的增量列表必须全部是数字");
             }
             double number = value.getAsDouble();
             if (!Double.isFinite(number)) {
-                throw new ConfigException("change 数组不能包含 NaN 或 Infinity");
+                throw new ConfigException(key + " 的增量列表不能包含 NaN 或 Infinity");
             }
             changes.add(number);
         }
         return changes;
     }
 
-    private String readFormula(JsonObject object, String recipeId) {
-        JsonElement change = object.get("change");
-        if (change != null && change.isJsonPrimitive()
-                && change.getAsJsonPrimitive().isString()
-                && !change.getAsString().isBlank()) {
-            return change.getAsString();
-        }
-        if (change != null && change.isJsonObject() && change.getAsJsonObject().has("formula")) {
-            return readString(change.getAsJsonObject(), "formula", recipeId);
-        }
-        return readString(object, "formula", recipeId);
+    private boolean validateCurve(String recipeId, String key, ProbabilityCurve curve, int maxN,
+                                  List<ConfigDiagnostic> diagnostics) {
+        if (!curve.isContinuous()) return true;
+        FormulaValidator.Result validation = FORMULA_VALIDATOR.validate(curve.formula(), maxN);
+        diagnostics.addAll(validation.diagnostics().stream()
+                .map(diagnostic -> new ConfigDiagnostic(recipeId, diagnostic.severity(),
+                        diagnostic.type(), key + ": " + diagnostic.message()))
+                .toList());
+        return validation.valid();
     }
 
     private boolean readBoolean(JsonObject object, String key, boolean defaultValue, String recipeId) {

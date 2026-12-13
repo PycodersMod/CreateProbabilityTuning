@@ -78,7 +78,7 @@ public abstract class ManualApplicationRecipeMixin {
         }
         CPT$INVOCATION.set(new Invocation(decision, event, input));
 
-        if (decision.status() == ProcessingDecision.Status.FAILURE && decision.returnsInput()) {
+        if (decision.status() == ProcessingDecision.Status.MISS && decision.returnsInput()) {
             return inputState;
         }
         if (decision.status() != ProcessingDecision.Status.SUCCESS || decision.outputs().isEmpty()) {
