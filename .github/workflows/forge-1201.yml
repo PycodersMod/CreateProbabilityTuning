@@ -1,4 +1,4 @@
-name: CPT builds
+name: CPT Forge 1.20.1 build
 
 on:
   push:
@@ -7,22 +7,35 @@ on:
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - project: forge/1.20.1
-            java: 17
-          - project: neoforge/1.21.1
-            java: 21
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: ${{ matrix.java }}
+          java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build and test ${{ matrix.project }}
-        working-directory: ${{ matrix.project }}
+      - name: Build and test Forge 1.20.1
+        working-directory: forge/1.20.1
         run: bash gradlew clean build runGameTestServer --no-daemon
+      - name: Verify packaged Forge JAR
+        working-directory: forge/1.20.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t jars < <(find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar')
+          test "${#jars[@]}" -eq 1
+          jar_file="${jars[0]}"
+          jar tf "$jar_file" | grep -Fx 'META-INF/mods.toml'
+          jar tf "$jar_file" | grep -Fx 'createprobabilitytuning.mixins.json'
+          jar tf "$jar_file" | grep -Fx 'createprobabilitytuning.refmap.json'
+          jar tf "$jar_file" | grep -Fx 'defaults/create_probability_tuning.json'
+          jar tf "$jar_file" | grep -Fx 'examples/create_probability_tuning.example.json'
+          unzip -p "$jar_file" META-INF/MANIFEST.MF | tr -d '\r' | grep -F 'MixinConfigs: createprobabilitytuning.mixins.json'
+      - name: Upload Forge 1.20.1 JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: create-probability-tuning-forge-1.20.1
+          path: forge/1.20.1/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 14
