@@ -12,6 +12,10 @@
     "RecipeApplierMixin",
     "SequencedAssemblyRecipeMixin",
     "BlockDropProcessMixin",
+    "BlockItemPlaceProcessMixin",
+    "CrushingWheelControllerMixin",
+    "MillstoneBlockEntityMixin",
+    "SawBlockEntityMixin",
     "ProcessDataStackabilityMixin"
   ],
   "client": [

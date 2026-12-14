@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.pycoder.createprobabilitytuning.config.ConfigDiagnostic;
 import com.pycoder.createprobabilitytuning.config.ModConfig;
 import com.pycoder.createprobabilitytuning.config.RecipeRule;
+import com.pycoder.createprobabilitytuning.api.FailureHandlers;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeManager;
 import com.simibubi.create.content.kinetics.deployer.ManualApplicationRecipe;
@@ -27,6 +28,10 @@ public final class RecipeScanner {
             if (id == null) {
                 LOGGER.warn("Skipping invalid recipe ID {}", entry.getKey());
                 continue;
+            }
+            if (!FailureHandlers.isRegisteredForRecipe(id, rule.failureHandler())) {
+                LOGGER.error("Recipe {} requests unregistered failure handler '{}'; failures will consume the input", id,
+                        rule.failureHandler());
             }
             recipeManager.byKey(id).ifPresentOrElse(
                     recipe -> {

@@ -38,6 +38,12 @@ public final class RecipeOverride {
     public ProcessingDecision evaluate(ResourceLocation recipeId, RecipeRule rule, List<ProcessingOutput> outputs,
                                        ItemStack input, Random random,
                                        Predicate<ItemStack> originalFallback) {
+        return evaluate(recipeId, rule, outputs, input, random, originalFallback, false);
+    }
+
+    private ProcessingDecision evaluate(ResourceLocation recipeId, RecipeRule rule, List<ProcessingOutput> outputs,
+                                        ItemStack input, Random random,
+                                        Predicate<ItemStack> originalFallback, boolean exclusiveOutputPool) {
         if (!rule.enabled() || outputs.isEmpty()) {
             return new ProcessingDecision(ProcessingDecision.Status.DISABLED, input, List.of());
         }
@@ -56,8 +62,10 @@ public final class RecipeOverride {
             return new ProcessingDecision(ProcessingDecision.Status.UNAVAILABLE, input, List.of(), false);
         }
         if (random.nextDouble() < chance) {
-            ProcessingOutput selected = selectEligibleOutput(outputs, originalFallback, random);
-            if (selected == null) {
+            List<ItemStack> rolledOutputs = exclusiveOutputPool
+                    ? rollExclusiveOutput(outputs, originalFallback, random)
+                    : rollIndependentOutputs(outputs, originalFallback);
+            if (rolledOutputs == null) {
                 return new ProcessingDecision(ProcessingDecision.Status.UNAVAILABLE, input, List.of(), false);
             }
             if (recipeId == null) {
@@ -65,8 +73,7 @@ public final class RecipeOverride {
             } else {
                 ProcessData.clear(snapshot, recipeId);
             }
-            return new ProcessingDecision(ProcessingDecision.Status.SUCCESS, snapshot,
-                    List.of(selected.getStack().copy()));
+            return new ProcessingDecision(ProcessingDecision.Status.SUCCESS, snapshot, rolledOutputs);
         }
 
         double failureChance = rule.maxN() > 0 && (long) failures + 1 >= rule.maxN()
@@ -101,7 +108,7 @@ public final class RecipeOverride {
         if (!rule.enabled() || resultPool.isEmpty()) {
             return new ProcessingDecision(ProcessingDecision.Status.DISABLED, input, List.of());
         }
-        return evaluate(recipeId, rule, resultPool, input, random, originalFallback);
+        return evaluate(recipeId, rule, resultPool, input, random, originalFallback, true);
     }
 
     public double calculateWeightedChance(RecipeRule rule, List<ProcessingOutput> outputs,
@@ -123,6 +130,12 @@ public final class RecipeOverride {
         return (1.0 - success) * (1.0 - failure);
     }
 
+    /** 普通 Create 加工配方的各项结果独立投掷，配置成功率作为外层总闸门。 */
+    public double calculateIndependentChance(RecipeRule rule, ProcessingOutput target, int attempts) {
+        return ProbabilityMath.clamp(calculateSuccessChance(rule, attempts), 0.0, 1.0)
+                * Math.max(0.0f, target.getChance());
+    }
+
     private double configuredChance(RecipeRule rule, List<ProcessingOutput> outputs,
                                     Predicate<ItemStack> originalFallback, int attempts) {
         double eligibleWeight = eligibleWeight(outputs, originalFallback);
@@ -132,9 +145,9 @@ public final class RecipeOverride {
         return ProbabilityMath.clamp(calculateSuccessChance(rule, attempts), 0.0, 1.0);
     }
 
-    private ProcessingOutput selectEligibleOutput(List<ProcessingOutput> outputs,
-                                                  Predicate<ItemStack> originalFallback,
-                                                  Random random) {
+    private List<ItemStack> rollExclusiveOutput(List<ProcessingOutput> outputs,
+                                                Predicate<ItemStack> originalFallback,
+                                                Random random) {
         double total = eligibleWeight(outputs, originalFallback);
         if (total <= 0.0) {
             return null;
@@ -149,10 +162,25 @@ public final class RecipeOverride {
             last = output;
             roll -= weight;
             if (roll < 0.0) {
-                return output;
+                return List.of(output.getStack().copy());
             }
         }
-        return last;
+        return last == null ? null : List.of(last.getStack().copy());
+    }
+
+    private List<ItemStack> rollIndependentOutputs(List<ProcessingOutput> outputs,
+                                                   Predicate<ItemStack> originalFallback) {
+        List<ItemStack> rolled = new ArrayList<>();
+        for (ProcessingOutput output : outputs) {
+            if (originalFallback.test(output.getStack())) {
+                continue;
+            }
+            ItemStack stack = output.rollOutput();
+            if (!stack.isEmpty()) {
+                rolled.add(stack);
+            }
+        }
+        return rolled;
     }
 
     private double eligibleWeight(List<ProcessingOutput> outputs, Predicate<ItemStack> originalFallback) {

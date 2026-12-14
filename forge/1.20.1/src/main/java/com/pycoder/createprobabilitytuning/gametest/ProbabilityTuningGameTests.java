@@ -293,13 +293,14 @@ public final class ProbabilityTuningGameTests {
     }
 
     @GameTest(template = "gametest/processing/brass_mixing", templateNamespace = CreateProbabilityTuning.MOD_ID)
-    public static void resultPoolUsesOneExclusiveOutcome(GameTestHelper helper) {
+    public static void sequencedResultPoolUsesOneExclusiveOutcome(GameTestHelper helper) {
         helper.runAtTickTime(20, () -> {
             var override = new RecipeOverride();
             var mainAndZeroExtra = List.of(
                     new ProcessingOutput(new ItemStack(Items.COPPER_INGOT, 1), 1.0f),
                     new ProcessingOutput(new ItemStack(Items.IRON_NUGGET, 1), 0.0f));
-            var success = override.evaluate(
+            var success = override.evaluateSequenced(
+                    null,
                     new RecipeRule(true, 1.0, RecipeRule.LegacyMode.DISCRETE, List.of(0.0), ""),
                     mainAndZeroExtra, Items.GOLD_INGOT.getDefaultInstance(), new Random(1L));
             if (success.status() != com.pycoder.createprobabilitytuning.recipe.ProcessingDecision.Status.SUCCESS
@@ -313,7 +314,8 @@ public final class ProbabilityTuningGameTests {
             var mainAndGuaranteedExtra = List.of(
                     new ProcessingOutput(new ItemStack(Items.COPPER_INGOT, 1), 1.0f),
                     new ProcessingOutput(new ItemStack(Items.IRON_NUGGET, 1), 1.0f));
-            var failure = override.evaluate(
+            var failure = override.evaluateSequenced(
+                    null,
                     new RecipeRule(true, 0.0, RecipeRule.LegacyMode.DISCRETE, List.of(0.0), ""),
                     mainAndGuaranteedExtra, Items.GOLD_INGOT.getDefaultInstance(), new Random(1L));
             if (failure.status() != com.pycoder.createprobabilitytuning.recipe.ProcessingDecision.Status.MISS
@@ -321,6 +323,26 @@ public final class ProbabilityTuningGameTests {
                     || !failure.outputs().get(0).is(Items.GOLD_INGOT)
                     || ProcessData.readAttempts(failure.outputs().get(0)) != 1) {
                 helper.fail("Expected CPT fallback instead of an independent extra output, got " + failure);
+                return;
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "gametest/processing/brass_mixing", templateNamespace = CreateProbabilityTuning.MOD_ID)
+    public static void normalProcessingSuccessKeepsEveryOriginalOutputAndCount(GameTestHelper helper) {
+        helper.runAtTickTime(20, () -> {
+            var outputs = List.of(
+                    new ProcessingOutput(new ItemStack(Items.COPPER_INGOT, 2), 1.0f),
+                    new ProcessingOutput(new ItemStack(Items.IRON_NUGGET, 3), 1.0f));
+            var decision = new RecipeOverride().evaluate(
+                    new RecipeRule(true, 1.0, RecipeRule.LegacyMode.DISCRETE, List.of(0.0), ""),
+                    outputs, Items.GOLD_INGOT.getDefaultInstance(), new Random(1L));
+            if (decision.status() != com.pycoder.createprobabilitytuning.recipe.ProcessingDecision.Status.SUCCESS
+                    || decision.outputs().size() != 2
+                    || decision.outputs().get(0).getCount() != 2
+                    || decision.outputs().get(1).getCount() != 3) {
+                helper.fail("Configured success must preserve all normal Create outputs and stack counts: " + decision);
                 return;
             }
             helper.succeed();

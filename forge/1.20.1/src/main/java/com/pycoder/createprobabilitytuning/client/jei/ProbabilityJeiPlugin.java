@@ -15,9 +15,12 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
+import com.mojang.logging.LogUtils;
+import org.slf4j.Logger;
 
 @JeiPlugin
 public final class ProbabilityJeiPlugin implements IModPlugin {
+    private static final Logger LOGGER = LogUtils.getLogger();
     @Override
     public ResourceLocation getPluginUid() {
         return new ResourceLocation(CreateProbabilityTuning.MOD_ID, "jei_plugin");
@@ -25,8 +28,14 @@ public final class ProbabilityJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
+        refreshCurrentClient();
+    }
+
+    public static void refreshCurrentClient() {
         CreateHook hook = CreateHook.active();
         if (hook == null || Minecraft.getInstance().level == null) {
+            LOGGER.debug("Skipping JEI probability refresh: hook={}, level={}", hook != null,
+                    Minecraft.getInstance().level != null);
             return;
         }
 
@@ -46,5 +55,7 @@ public final class ProbabilityJeiPlugin implements IModPlugin {
             }
         }
         hook.replaceJeiChances(chances);
+        LOGGER.info("JEI probability index refreshed: {} configured rules, {} matching recipes, {} output chances",
+                ClientRuleSync.config().recipes().size(), hook.configuredJeiContexts().size(), chances.size());
     }
 }

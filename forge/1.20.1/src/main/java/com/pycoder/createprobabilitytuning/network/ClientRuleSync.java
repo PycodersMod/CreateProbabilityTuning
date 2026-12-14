@@ -6,6 +6,8 @@ import com.pycoder.createprobabilitytuning.config.RecipeRule;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 
 public final class ClientRuleSync {
     private static volatile long revision = -1;
@@ -20,6 +22,8 @@ public final class ClientRuleSync {
         payload.entries().forEach(entry -> rules.put(entry.recipeId(), entry.rule()));
         config = new ModConfig(rules, List.of());
         revision = payload.revision();
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () ->
+                com.pycoder.createprobabilitytuning.client.jei.ProbabilityJeiPlugin::refreshCurrentClient);
     }
 
     public static ModConfig config() {

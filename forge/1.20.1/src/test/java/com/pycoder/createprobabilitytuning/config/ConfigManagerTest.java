@@ -18,6 +18,20 @@ class ConfigManagerTest {
         manager.ensureDefaultFile(config);
         assertTrue(Files.exists(config));
         assertTrue(Files.readString(config).contains("recipes"));
+
+        ModConfig defaults = manager.load(config);
+        assertEquals(4, defaults.recipes().size());
+        assertTrue(defaults.recipes().containsKey("create:pressing/iron_ingot"));
+        assertTrue(defaults.recipes().containsKey("create:crushing/raw_iron"));
+        assertTrue(defaults.recipes().containsKey("create:milling/wheat"));
+        assertTrue(defaults.recipes().containsKey("create:sequenced_assembly/precision_mechanism"));
+        assertTrue(defaults.diagnostics().isEmpty());
+        assertTrue(defaults.recipes().values().stream()
+                .anyMatch(rule -> rule.successProbability().isContinuous()));
+        assertTrue(defaults.recipes().values().stream()
+                .anyMatch(rule -> !rule.successProbability().isContinuous()));
+        assertTrue(defaults.recipes().values().stream().anyMatch(rule -> rule.maxN() > 0));
+        assertTrue(defaults.recipes().values().stream().anyMatch(rule -> rule.maxN() == 0));
     }
 
     @Test
@@ -46,6 +60,20 @@ class ConfigManagerTest {
         assertEquals(7, discrete.maxN());
         assertEquals("0.05*sin(n)", continuous.successProbability().formula());
         assertTrue(continuous.failureProbability().isContinuous());
+        assertTrue(result.diagnostics().isEmpty());
+    }
+
+    @Test
+    void readsOptionalFailureHandlerAndLeavesItUnsetByDefault() throws Exception {
+        Path config = configFile("""
+                {"recipes": {
+                  "create:custom": {"success_probability": [0.5, [0.0]], "failure_probability": [0.5, [0.0]], "failure_handler": "cr:custom_failure"},
+                  "create:default": {"success_probability": [0.5, [0.0]], "failure_probability": [0.5, [0.0]]}
+                }}
+                """);
+        ModConfig result = manager.load(config);
+        assertEquals("cr:custom_failure", result.recipes().get("create:custom").failureHandler());
+        assertEquals(null, result.recipes().get("create:default").failureHandler());
         assertTrue(result.diagnostics().isEmpty());
     }
 

@@ -1,3 +1,28 @@
 {
-  "recipes": {}
+  "recipes": {
+    "create:pressing/iron_ingot": {
+      "enabled": true,
+      "success_probability": [0.05, "0.01 * n"],
+      "failure_probability": [0.10, [0.01, 0.02, 0.03]],
+      "max_n": 8
+    },
+    "create:crushing/raw_iron": {
+      "enabled": true,
+      "success_probability": [0.10, [0.02, 0.03, 0.05]],
+      "failure_probability": [0.02, "0.005 * n"],
+      "max_n": 5
+    },
+    "create:milling/wheat": {
+      "enabled": true,
+      "success_probability": [0.15, [0.02, 0.02, 0.05]],
+      "failure_probability": [0.05, [0.01, 0.02]],
+      "max_n": 0
+    },
+    "create:sequenced_assembly/precision_mechanism": {
+      "enabled": true,
+      "success_probability": [0.05, "0.01 * n"],
+      "failure_probability": [0.10, "0.005 * n"],
+      "max_n": 0
+    }
+  }
 }

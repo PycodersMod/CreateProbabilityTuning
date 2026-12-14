@@ -9,6 +9,10 @@
 
 为 Create（机械动力）相关内容提供成功率、失败率可配置的加工概率调校。
 
+- [开发者介绍](introduction.md)
+- [v1.0.0 更新日志](v1.0.0.md)
+- [Forge 1.20.1 配置指南](configuration.md)
+
 ## 1.20.1 构建
 
 进入 `forge/1.20.1/` 后运行 Gradle Wrapper：

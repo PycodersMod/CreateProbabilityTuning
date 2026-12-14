@@ -1,0 +1,52 @@
+{
+  "recipes": {
+    "create:crushing/raw_iron": {
+      "enabled": true,
+      "success_probability": [0.50, [0.10]],
+      "failure_probability": [0.50, [0.10]],
+      "max_n": 0
+    },
+    "create:milling/wheat": {
+      "enabled": true,
+      "success_probability": [0.50, [0.10]],
+      "failure_probability": [0.50, [0.10]],
+      "max_n": 0
+    },
+    "create:mixing/brass_ingot": {
+      "enabled": true,
+      "success_probability": [0.50, [0.10]],
+      "failure_probability": [0.50, [0.10]],
+      "max_n": 0
+    },
+    "create:cutting/andesite_alloy": {
+      "enabled": true,
+      "success_probability": [0.50, [0.10]],
+      "failure_probability": [0.50, [0.10]],
+      "max_n": 0
+    },
+    "create:haunting/soul_sand": {
+      "enabled": true,
+      "success_probability": [0.50, [0.10]],
+      "failure_probability": [0.50, [0.10]],
+      "max_n": 0
+    },
+    "create:splashing/gravel": {
+      "enabled": true,
+      "success_probability": [0.50, [0.10]],
+      "failure_probability": [0.50, [0.10]],
+      "max_n": 0
+    },
+    "create:item_application/andesite_casing_from_log": {
+      "enabled": true,
+      "success_probability": [0.50, [0.10]],
+      "failure_probability": [0.50, [0.10]],
+      "max_n": 0
+    },
+    "create:item_application/andesite_casing_from_wood": {
+      "enabled": true,
+      "success_probability": [0.50, [0.10]],
+      "failure_probability": [0.50, [0.10]],
+      "max_n": 0
+    }
+  }
+}

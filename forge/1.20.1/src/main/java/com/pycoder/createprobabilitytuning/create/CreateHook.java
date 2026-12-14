@@ -4,6 +4,11 @@ import com.pycoder.createprobabilitytuning.recipe.ProcessingDecision;
 import com.pycoder.createprobabilitytuning.recipe.RecipeContext;
 import com.pycoder.createprobabilitytuning.recipe.RecipeIndex;
 import com.pycoder.createprobabilitytuning.recipe.RecipeOverride;
+import com.pycoder.createprobabilitytuning.api.FailureAction;
+import com.pycoder.createprobabilitytuning.api.FailureContext;
+import com.pycoder.createprobabilitytuning.api.FailureHandlers;
+import com.pycoder.createprobabilitytuning.api.FailureResult;
+import com.pycoder.createprobabilitytuning.nbt.ProcessData;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
 import com.simibubi.create.content.processing.basin.BasinBlockEntity;
@@ -29,6 +34,7 @@ public final class CreateHook {
     private volatile RecipeIndex jeiIndex = new RecipeIndex(java.util.Map.of());
     private volatile ProcessingDecision lastDecision;
     private final Map<ProcessingOutput, Float> jeiChances = new IdentityHashMap<>();
+    private volatile Map<String, Float> jeiChanceSignatures = Map.of();
 
     public CreateHook() {
         active = this;
@@ -41,7 +47,7 @@ public final class CreateHook {
     public ProcessingDecision handleFinalProcessing(ResourceLocation recipeId, ItemStack input,
                                                      List<ProcessingOutput> outputs, Random random) {
         return index.find(recipeId)
-                .map(context -> evaluate(context, outputs, input, random))
+                .map(context -> evaluate(context, outputs, input, random, null, null, "unknown"))
                 .orElseGet(() -> new ProcessingDecision(ProcessingDecision.Status.DISABLED, input, List.of()));
     }
 
@@ -49,8 +55,7 @@ public final class CreateHook {
     public ProcessingDecision handleFinalProcessing(Recipe<?> recipe, ItemStack input,
                                                      List<ProcessingOutput> outputs, Random random) {
         ProcessingDecision decision = contextForFinalProcessing(recipe, input)
-            .map(context -> CreateSequenceSupport.restoreInput(context.recipe(), input,
-                    evaluate(context, outputs, input, random)))
+            .map(context -> evaluate(context, outputs, input, random, null, null, "unknown"))
                 .orElseGet(() -> new ProcessingDecision(ProcessingDecision.Status.DISABLED, input, List.of()));
         lastDecision = decision;
         return decision;
@@ -58,13 +63,18 @@ public final class CreateHook {
 
     public ProcessingDecision handleFinalProcessing(Level level, Recipe<?> recipe, ItemStack input,
                                                      List<ProcessingOutput> outputs, Random random) {
-        if (CreateSequenceSupport.isConfiguredStep(index, recipe)
+        return handleFinalProcessing(level, recipe, input, outputs, random, null, "unknown");
+    }
+
+    public ProcessingDecision handleFinalProcessing(Level level, Recipe<?> recipe, ItemStack input,
+                                                      List<ProcessingOutput> outputs, Random random,
+                                                      net.minecraft.core.BlockPos position, String machineType) {
+        if (level != null && CreateSequenceSupport.isConfiguredStep(index, recipe)
                 && !SequencedAssemblyData.has(input)) {
             CreateSequenceSupport.captureOrigin(index, recipe, input, level.registryAccess());
         }
         ProcessingDecision decision = contextForFinalProcessing(recipe, input)
-                .map(context -> CreateSequenceSupport.restoreInput(context.recipe(), input,
-                        evaluate(context, outputs, input, random), context.recipeId(), level.registryAccess()))
+                .map(context -> evaluate(context, outputs, input, random, level, position, machineType))
                 .orElseGet(() -> new ProcessingDecision(ProcessingDecision.Status.DISABLED, input, List.of()));
         lastDecision = decision;
         return decision;
@@ -82,6 +92,7 @@ public final class CreateHook {
         ProcessingDecision decision = override.evaluateSequenced(
                 recipeId, context.get().rule(), recipe.resultPool, input, random,
                 recipe.getIngredient()::test);
+        decision = applyFailureHandler(context.get(), decision, null, null, "create:sequenced_assembly");
         lastDecision = decision;
         if (decision.status() == ProcessingDecision.Status.SUCCESS) {
             return Optional.of(decision.outputs().isEmpty()
@@ -90,6 +101,9 @@ public final class CreateHook {
         }
         if (decision.status() == ProcessingDecision.Status.MISS && decision.returnsInput()) {
             return Optional.of(CreateSequenceSupport.restoreInput(recipe, input, decision).outputs().get(0));
+        }
+        if (decision.status() == ProcessingDecision.Status.FAILURE && decision.returnsInput()) {
+            return decision.outputs().stream().findFirst();
         }
         return Optional.of(ItemStack.EMPTY);
     }
@@ -123,6 +137,7 @@ public final class CreateHook {
         if (context.isEmpty()) return Optional.empty();
         ProcessingDecision decision = override.evaluateSequenced(recipeId, context.get().rule(),
                 recipe.resultPool, input, random, recipe.getIngredient()::test);
+        decision = applyFailureHandler(context.get(), decision, null, null, "create:sequenced_assembly");
         lastDecision = decision;
         if (decision.status() == ProcessingDecision.Status.SUCCESS) {
             return Optional.of(decision.outputs().isEmpty() ? ItemStack.EMPTY : decision.outputs().get(0));
@@ -132,6 +147,9 @@ public final class CreateHook {
                     recipeId, registries);
             return restored.outputs().isEmpty() ? Optional.of(ItemStack.EMPTY)
                     : Optional.of(restored.outputs().get(0));
+        }
+        if (decision.status() == ProcessingDecision.Status.FAILURE && decision.returnsInput()) {
+            return decision.outputs().stream().findFirst();
         }
         return Optional.of(ItemStack.EMPTY);
     }
@@ -155,10 +173,21 @@ public final class CreateHook {
     public synchronized void replaceJeiChances(Map<ProcessingOutput, Float> chances) {
         jeiChances.clear();
         jeiChances.putAll(chances);
+        Map<String, Float> signatures = new java.util.HashMap<>();
+        chances.forEach((output, chance) -> signatures.put(outputSignature(output), chance));
+        jeiChanceSignatures = Map.copyOf(signatures);
     }
 
     public synchronized float configuredChance(ProcessingOutput output, float fallback) {
-        return jeiChances.getOrDefault(output, fallback);
+        Float identityMatch = jeiChances.get(output);
+        if (identityMatch != null) return identityMatch;
+        return jeiChanceSignatures.getOrDefault(outputSignature(output), fallback);
+    }
+
+    private static String outputSignature(ProcessingOutput output) {
+        ItemStack stack = output.getStack();
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()) + "|"
+                + stack.getCount() + "|" + stack.getTag() + "|" + Float.floatToIntBits(output.getChance());
     }
 
     public float configuredChance(Recipe<?> recipe, float fallback) {
@@ -171,8 +200,7 @@ public final class CreateHook {
                     if (context.recipe() instanceof ProcessingRecipe<?> processing
                             && !processing.getRollableResults().isEmpty()) {
                         ProcessingOutput main = processing.getRollableResults().get(0);
-                        return (float) override.calculateWeightedChance(context.rule(),
-                                processing.getRollableResults(), ingredientFallback(processing), main, 0);
+                        return (float) override.calculateIndependentChance(context.rule(), main, 0);
                     }
                     return fallback;
                 })
@@ -183,8 +211,7 @@ public final class CreateHook {
         return matchingJeiContext(recipe)
                 .map(context -> {
                     if (context.recipe() instanceof ProcessingRecipe<?> processing) {
-                        return (float) override.calculateWeightedChance(context.rule(),
-                                processing.getRollableResults(), ingredientFallback(processing), output, 0);
+                        return (float) override.calculateIndependentChance(context.rule(), output, 0);
                     }
                     return fallback;
                 })
@@ -203,10 +230,8 @@ public final class CreateHook {
             Optional<RecipeContext> context =
                     contextForFinalProcessing(recipe, input);
             if (context.isPresent()) {
-                ProcessingDecision decision = CreateSequenceSupport.restoreInput(
-                        context.get().recipe(), input,
-                        evaluate(context.get(), processingRecipe.getRollableResults(), input,
-                                asJavaRandom(basin.getLevel().random)));
+                ProcessingDecision decision = evaluate(context.get(), processingRecipe.getRollableResults(), input,
+                        asJavaRandom(basin.getLevel().random), basin.getLevel(), basin.getBlockPos(), "create:basin");
                 lastDecision = decision;
                 return decision;
             }
@@ -234,10 +259,40 @@ public final class CreateHook {
 
     private ProcessingDecision evaluate(RecipeContext context, List<ProcessingOutput> outputs,
                                         ItemStack input, Random random) {
-        return override.evaluate(context.recipeId(), context.rule(), outputs, input, random,
+        return evaluate(context, outputs, input, random, null, null, "unknown");
+    }
+
+    private ProcessingDecision evaluate(RecipeContext context, List<ProcessingOutput> outputs,
+                                        ItemStack input, Random random, Level level,
+                                        net.minecraft.core.BlockPos position, String machineType) {
+        ProcessingDecision decision = override.evaluate(context.recipeId(), context.rule(), outputs, input, random,
                 context.recipe() instanceof ProcessingRecipe<?> processing
                         ? ingredientFallback(processing)
                         : stack -> stack.is(input.getItem()));
+        decision = applyFailureHandler(context, decision, level, position, machineType);
+        return CreateSequenceSupport.restoreInput(context.recipe(), input, decision, context.recipeId(),
+                level == null ? null : level.registryAccess());
+    }
+
+    private ProcessingDecision applyFailureHandler(RecipeContext context, ProcessingDecision decision,
+                                                    Level level, net.minecraft.core.BlockPos position,
+                                                    String machineType) {
+        if (decision.status() != ProcessingDecision.Status.FAILURE) return decision;
+        ItemStack failedInput = decision.input().isEmpty() ? ItemStack.EMPTY : decision.input().copyWithCount(1);
+        int attempts = ProcessData.readAttempts(failedInput, context.recipeId());
+        int attempt = attempts == Integer.MAX_VALUE ? Integer.MAX_VALUE : attempts + 1;
+        FailureContext failureContext = new FailureContext(context.recipeId(), failedInput, attempt,
+                machineType, level, position);
+        ProcessingDecision original = decision;
+        return FailureHandlers.dispatch(context.recipeId(), context.rule().failureHandler(), failureContext)
+                .map(result -> switch (result.action()) {
+                    case CONSUME -> original;
+                    case RETAIN -> new ProcessingDecision(ProcessingDecision.Status.FAILURE, failedInput,
+                            List.of(failedInput.copy()), true);
+                    case REPLACE -> new ProcessingDecision(ProcessingDecision.Status.FAILURE, failedInput,
+                            List.of(result.input()), true);
+                })
+                .orElse(decision);
     }
 
     private static Random asJavaRandom(RandomSource source) {

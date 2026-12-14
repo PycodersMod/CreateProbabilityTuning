@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ConfigRuntimeTest {
@@ -16,7 +17,11 @@ class ConfigRuntimeTest {
         ModConfig result = runtime.reload();
 
         assertTrue(Files.exists(config));
-        assertTrue(result.recipes().isEmpty());
+        assertEquals(4, result.recipes().size());
+        assertTrue(result.recipes().containsKey("create:pressing/iron_ingot"));
+        assertTrue(result.recipes().containsKey("create:crushing/raw_iron"));
+        assertTrue(result.recipes().containsKey("create:milling/wheat"));
+        assertTrue(result.recipes().containsKey("create:sequenced_assembly/precision_mechanism"));
         assertTrue(result.diagnostics().isEmpty());
         assertTrue(runtime.current() == result);
     }

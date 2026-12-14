@@ -69,7 +69,8 @@ public abstract class ManualApplicationRecipeMixin {
         }
         ProcessingDecision decision = level == null
                 ? hook.handleFinalProcessing(recipe, input, recipe.getRollableResults(), com.simibubi.create.Create.RANDOM)
-                : hook.handleFinalProcessing(level, recipe, input, recipe.getRollableResults(), com.simibubi.create.Create.RANDOM);
+                : hook.handleFinalProcessing(level, recipe, input, recipe.getRollableResults(),
+                        com.simibubi.create.Create.RANDOM, event == null ? null : event.getPos(), "create:manual_application");
         if (decision.status() == ProcessingDecision.Status.DISABLED
                 || decision.status() == ProcessingDecision.Status.UNAVAILABLE) {
             return recipe.transformBlock(inputState);
@@ -78,6 +79,12 @@ public abstract class ManualApplicationRecipeMixin {
 
         if (decision.status() == ProcessingDecision.Status.MISS && decision.returnsInput()) {
             return inputState;
+        }
+        if (decision.status() == ProcessingDecision.Status.FAILURE && decision.returnsInput()
+                && !decision.outputs().isEmpty()
+                && decision.outputs().get(0).getItem() instanceof BlockItem blockItem) {
+            if (blockItem.getBlock() == inputState.getBlock()) return inputState;
+            return BlockHelper.copyProperties(inputState, blockItem.getBlock().defaultBlockState());
         }
         if (decision.status() != ProcessingDecision.Status.SUCCESS || decision.outputs().isEmpty()) {
             return Blocks.AIR.defaultBlockState();
@@ -101,7 +108,9 @@ public abstract class ManualApplicationRecipeMixin {
         if (invocation.event() != null && invocation.event().getLevel() instanceof ServerLevel level) {
             PlacedProcessData placed = PlacedProcessData.get(level);
             if (invocation.decision().status() == ProcessingDecision.Status.SUCCESS
-                    || !invocation.decision().returnsInput()) {
+                    || !invocation.decision().returnsInput()
+                    || invocation.decision().outputs().isEmpty()
+                    || !(invocation.decision().outputs().get(0).getItem() instanceof BlockItem)) {
                 placed.remove(invocation.event().getPos());
             } else if (!invocation.decision().outputs().isEmpty()) {
                 placed.put(invocation.event().getPos(), invocation.decision().outputs().get(0));
@@ -111,6 +120,17 @@ public abstract class ManualApplicationRecipeMixin {
                 && !invocation.decision().outputs().isEmpty()
                 && invocation.decision().outputs().get(0).getItem() instanceof BlockItem) {
             // 已选中的方块已由 transformBlock 放置，不要再将其作为物品掉落。
+            return List.of();
+        }
+        if (invocation.decision().status() == ProcessingDecision.Status.FAILURE
+                && invocation.decision().returnsInput()
+                && !invocation.decision().outputs().isEmpty()
+                && invocation.decision().outputs().get(0).getItem() instanceof BlockItem) {
+            return List.of();
+        }
+        if (invocation.decision().status() == ProcessingDecision.Status.MISS
+                && invocation.decision().returnsInput()) {
+            // 未命中次数已保存在原坐标；原方块仍留在世界中，不能再掉落一份副本。
             return List.of();
         }
         return CreateOutputBridge.resolve(

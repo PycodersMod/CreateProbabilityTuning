@@ -1,7 +1,5 @@
 package com.pycoder.createprobabilitytuning.config;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -20,7 +18,6 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 public final class ConfigManager {
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Pattern RECIPE_ID = Pattern.compile("^[a-z0-9_.-]+:[a-z0-9/._-]+$");
     private static final FormulaValidator FORMULA_VALIDATOR = new FormulaValidator();
 
@@ -32,9 +29,12 @@ public final class ConfigManager {
         if (parent != null) {
             Files.createDirectories(parent);
         }
-        JsonObject root = new JsonObject();
-        root.add("recipes", new JsonObject());
-        Files.writeString(path, GSON.toJson(root) + System.lineSeparator(), StandardCharsets.UTF_8);
+        try (var defaults = ConfigManager.class.getResourceAsStream("/defaults/create_probability_tuning.json")) {
+            if (defaults == null) {
+                throw new IOException("Bundled default config resource is missing");
+            }
+            Files.copy(defaults, path);
+        }
     }
 
     public ModConfig reload(Path path) {

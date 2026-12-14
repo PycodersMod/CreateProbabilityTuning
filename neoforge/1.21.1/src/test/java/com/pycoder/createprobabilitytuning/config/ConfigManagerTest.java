@@ -18,6 +18,20 @@ class ConfigManagerTest {
         manager.ensureDefaultFile(config);
         assertTrue(Files.exists(config));
         assertTrue(Files.readString(config).contains("recipes"));
+
+        ModConfig defaults = manager.load(config);
+        assertEquals(4, defaults.recipes().size());
+        assertTrue(defaults.recipes().containsKey("create:pressing/iron_ingot"));
+        assertTrue(defaults.recipes().containsKey("create:crushing/raw_iron"));
+        assertTrue(defaults.recipes().containsKey("create:milling/wheat"));
+        assertTrue(defaults.recipes().containsKey("create:sequenced_assembly/precision_mechanism"));
+        assertTrue(defaults.diagnostics().isEmpty());
+        assertTrue(defaults.recipes().values().stream()
+                .anyMatch(rule -> rule.successProbability().isContinuous()));
+        assertTrue(defaults.recipes().values().stream()
+                .anyMatch(rule -> !rule.successProbability().isContinuous()));
+        assertTrue(defaults.recipes().values().stream().anyMatch(rule -> rule.maxN() > 0));
+        assertTrue(defaults.recipes().values().stream().anyMatch(rule -> rule.maxN() == 0));
     }
 
     @Test
